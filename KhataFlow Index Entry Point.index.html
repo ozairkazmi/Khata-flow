@@ -1,0 +1,2040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="KhataFlow — AI-Powered Accounting, Khata Scanner & Digital CFO for Indian Small Businesses and MSMEs" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>KhataFlow — AI Chartered Accountant & Digital CFO</title>
+
+  <!-- Dynamic PWA Manifest so users can install KhataFlow directly from Google Chrome -->
+  <script>
+    (function() {
+      const svgIcon = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' +
+        '<rect width="512" height="512" rx="112" fill="#0f172a"/>' +
+        '<rect x="36" y="36" width="440" height="440" rx="88" fill="#10b981"/>' +
+        '<text x="256" y="325" font-family="Arial, sans-serif" font-weight="900" font-size="220" fill="#020617" text-anchor="middle">KF</text>' +
+        '</svg>'
+      );
+      const linkIcon = document.createElement('link');
+      linkIcon.rel = 'icon';
+      linkIcon.href = svgIcon;
+      document.head.appendChild(linkIcon);
+
+      const manifest = {
+        name: "KhataFlow — AI CA & Digital CFO",
+        short_name: "KhataFlow",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#0f172a",
+        theme_color: "#0f172a",
+        icons: [{ src: svgIcon, sizes: "512x512", type: "image/svg+xml" }]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = URL.createObjectURL(blob);
+      document.head.appendChild(manifestLink);
+    })();
+  </script>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo, useRef, useEffect } = React;
+
+    function Icon({ name, className = "w-4 h-4" }) {
+      const icons = {
+        dashboard: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />,
+        plus: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />,
+        camera: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9zM15 13a3 3 0 11-6 0 3 3 0 016 0z" />,
+        sparkles: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />,
+        file: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />,
+        book: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />,
+        package: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />,
+        users: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />,
+        calc: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />,
+        settings: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z" />,
+        check: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />,
+        alert: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />,
+        shield: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />,
+        download: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />,
+        upload: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />,
+        trash: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />,
+        menu: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />,
+        x: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />,
+        arrowRight: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />,
+        key: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />,
+        trending: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />,
+        wallet: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />,
+        rupee: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 8h6m-5 0a3 3 0 110 6H9l3 3m-3-6h6m6 1a9 9 0 11-18 0 9 9 0 0118 0z" />,
+        printer: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />,
+      };
+      return (
+        <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          {icons[name] || icons.dashboard}
+        </svg>
+      );
+    }
+
+    const safeStorageGet = (key, fallback) => {
+      try {
+        const val = window.localStorage.getItem(key);
+        return val ? JSON.parse(val) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    };
+
+    const safeStorageSet = (key, val) => {
+      try {
+        window.localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {}
+    };
+
+    const DB_NAME = 'KhataFlowPermanentVault';
+    const STORE_NAME = 'accounts';
+
+    const openVaultDB = () => new Promise((resolve, reject) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (!settled) { settled = true; reject(new Error('IDB timeout')); }
+      }, 600);
+      try {
+        const req = window.indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => {
+          if (!settled) { settled = true; clearTimeout(timer); resolve(req.result); }
+        };
+        req.onerror = () => {
+          if (!settled) { settled = true; clearTimeout(timer); reject(req.error); }
+        };
+      } catch (e) {
+        if (!settled) { settled = true; clearTimeout(timer); reject(e); }
+      }
+    });
+
+    const vaultGetAllAccounts = async () => {
+      const localFallback = safeStorageGet('kf_saved_accounts', []);
+      try {
+        const db = await openVaultDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const store = tx.objectStore(STORE_NAME);
+          const req = store.getAll();
+          req.onsuccess = () => {
+            const res = req.result || [];
+            resolve(res.length > 0 ? res : localFallback);
+          };
+          req.onerror = () => resolve(localFallback);
+        });
+      } catch (e) {
+        return localFallback;
+      }
+    };
+
+    const vaultSaveAccount = async (accountRecord) => {
+      const current = safeStorageGet('kf_saved_accounts', []);
+      const updated = [accountRecord, ...current.filter(a => a.id !== accountRecord.id)];
+      safeStorageSet('kf_saved_accounts', updated);
+      try {
+        const db = await openVaultDB();
+        await new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put(accountRecord);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      } catch (e) {}
+      return updated;
+    };
+
+    const vaultDeleteAccount = async (accountId) => {
+      const current = safeStorageGet('kf_saved_accounts', []);
+      const filtered = current.filter(a => a.id !== accountId);
+      safeStorageSet('kf_saved_accounts', filtered);
+      try {
+        const db = await openVaultDB();
+        await new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).delete(accountId);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      } catch (e) {}
+      return filtered;
+    };
+
+    const formatINR = (amount) => {
+      if (amount === undefined || amount === null || isNaN(amount)) return '₹0';
+      const isNeg = amount < 0;
+      const absVal = Math.abs(Math.round(amount));
+      return `${isNeg ? '-' : ''}₹${absVal.toLocaleString('en-IN')}`;
+    };
+
+    const formatCompactINR = (amount) => {
+      if (amount === undefined || amount === null || isNaN(amount)) return '₹0';
+      const absVal = Math.abs(amount);
+      const sign = amount < 0 ? '-' : '';
+      if (absVal >= 10000000) return `${sign}₹${(absVal / 10000000).toFixed(2)} Cr`;
+      if (absVal >= 100000) return `${sign}₹${(absVal / 100000).toFixed(2)} L`;
+      if (absVal >= 1000) return `${sign}₹${(absVal / 1000).toFixed(1)}k`;
+      return formatINR(amount);
+    };
+
+    const ACCOUNT_META = {
+      'Cash in Hand': { type: 'Asset', subtype: 'Current Asset', normal: 'Debit' },
+      'Bank Account': { type: 'Asset', subtype: 'Current Asset', normal: 'Debit' },
+      'Accounts Receivable (Debtors)': { type: 'Asset', subtype: 'Current Asset', normal: 'Debit' },
+      'Inventory Asset': { type: 'Asset', subtype: 'Current Asset', normal: 'Debit' },
+      'Accounts Payable (Creditors)': { type: 'Liability', subtype: 'Current Liability', normal: 'Credit' },
+      'Business Loan': { type: 'Liability', subtype: 'Non-Current Liability', normal: 'Credit' },
+      'Owner Capital': { type: 'Equity', subtype: 'Equity', normal: 'Credit' },
+      'Owner Drawings': { type: 'Equity', subtype: 'Contra Equity', normal: 'Debit' },
+      'Sales Revenue': { type: 'Income', subtype: 'Direct Income', normal: 'Credit' },
+      'Other Income': { type: 'Income', subtype: 'Indirect Income', normal: 'Credit' },
+      'Purchases': { type: 'Expense', subtype: 'Direct Expense', normal: 'Debit' },
+      'Operating Expenses': { type: 'Expense', subtype: 'Indirect Expense', normal: 'Debit' },
+    };
+
+    function App() {
+      const initialList = useMemo(() => {
+        const list = safeStorageGet('kf_saved_accounts', []);
+        return [...list].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      }, []);
+
+      const initialTarget = useMemo(() => {
+        const lastId = safeStorageGet('kf_active_id', null);
+        return initialList.find(a => a.id === lastId) || (initialList.length > 0 ? initialList[0] : null);
+      }, [initialList]);
+
+      const [savedAccounts, setSavedAccounts] = useState(initialList);
+      const [activeAccountId, setActiveAccountId] = useState(initialTarget ? initialTarget.id : null);
+
+      const [business, setBusiness] = useState(initialTarget ? initialTarget.business : null);
+      const [transactions, setTransactions] = useState(initialTarget ? (initialTarget.transactions || []) : []);
+      const [inventory, setInventory] = useState(initialTarget ? (initialTarget.inventory || []) : []);
+      const [parties, setParties] = useState(initialTarget ? (initialTarget.parties || []) : []);
+      const [openingBalances, setOpeningBalances] = useState(initialTarget ? (initialTarget.openingBalances || { cash: 0, bank: 0, stock: 0 }) : { cash: 0, bank: 0, stock: 0 });
+      const [geminiApiKey, setGeminiApiKey] = useState(() => safeStorageGet('kf_api_key', ''));
+
+      const [activeTab, setActiveTab] = useState('dashboard');
+      const [accountantMode, setAccountantMode] = useState(false);
+      const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+      const [toast, setToast] = useState(null);
+
+      useEffect(() => {
+        vaultGetAllAccounts().then((list) => {
+          if (list.length > 0) {
+            list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+            setSavedAccounts(list);
+          }
+        });
+      }, []);
+
+      useEffect(() => {
+        if (!activeAccountId || !business) return;
+        safeStorageSet('kf_active_id', activeAccountId);
+        const record = {
+          id: activeAccountId,
+          business,
+          transactions,
+          inventory,
+          parties,
+          openingBalances,
+          updatedAt: Date.now()
+        };
+        vaultSaveAccount(record).then(setSavedAccounts);
+      }, [activeAccountId, business, transactions, inventory, parties, openingBalances]);
+
+      useEffect(() => { safeStorageSet('kf_api_key', geminiApiKey); }, [geminiApiKey]);
+
+      const showNotification = (message, type = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3500);
+      };
+
+      const handleOpenSavedAccount = (acc) => {
+        setActiveAccountId(acc.id);
+        safeStorageSet('kf_active_id', acc.id);
+        setBusiness(acc.business);
+        setTransactions(acc.transactions || []);
+        setInventory(acc.inventory || []);
+        setParties(acc.parties || []);
+        setOpeningBalances(acc.openingBalances || { cash: 0, bank: 0, stock: 0 });
+        setActiveTab('dashboard');
+        showNotification(`Opened saved account: ${acc.business.name}`, 'success');
+      };
+
+      const handleDeleteSavedAccount = async (accId) => {
+        const remaining = await vaultDeleteAccount(accId);
+        setSavedAccounts(remaining);
+        if (accId === activeAccountId) {
+          setActiveAccountId(null);
+          safeStorageSet('kf_active_id', null);
+          setBusiness(null);
+          setTransactions([]);
+          setInventory([]);
+          setParties([]);
+        }
+        showNotification('Account permanently deleted.', 'success');
+      };
+
+      const handleImportAccountFile = (file) => {
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!parsed.business || !parsed.business.name) {
+              showNotification('Invalid KhataFlow backup file.', 'error');
+              return;
+            }
+            const importedId = `ACC-${Date.now()}`;
+            const record = {
+              id: importedId,
+              business: parsed.business,
+              transactions: parsed.transactions || [],
+              inventory: parsed.inventory || [],
+              parties: parsed.parties || [],
+              openingBalances: parsed.openingBalances || { cash: 0, bank: 0, stock: 0 },
+              updatedAt: Date.now()
+            };
+            const updatedList = await vaultSaveAccount(record);
+            setSavedAccounts(updatedList);
+            handleOpenSavedAccount(record);
+            showNotification(`Restored account "${parsed.business.name}"!`, 'success');
+          } catch (e) {
+            showNotification('Could not read backup file.', 'error');
+          }
+        };
+        reader.readAsText(file);
+      };
+
+      const handleCreateAccount = async (details) => {
+        const cashAmt = Math.max(0, Number(details.openingCash) || 0);
+        const bankAmt = Math.max(0, Number(details.openingBank) || 0);
+        const stockAmt = Math.max(0, Number(details.openingStock) || 0);
+        const today = new Date().toISOString().split('T')[0];
+
+        const initialTxns = [];
+        if (cashAmt > 0 || bankAmt > 0) {
+          const journals = [];
+          if (cashAmt > 0) journals.push({ account: 'Cash in Hand', debit: cashAmt, credit: 0 });
+          if (bankAmt > 0) journals.push({ account: 'Bank Account', debit: bankAmt, credit: 0 });
+          journals.push({ account: 'Owner Capital', debit: 0, credit: cashAmt + bankAmt });
+          initialTxns.push({
+            id: 'TXN-1001',
+            date: today,
+            type: 'OWNER_CAPITAL',
+            party: `${details.ownerName} (Owner)`,
+            description: 'Opening Cash & Bank Capital',
+            amount: cashAmt + bankAmt,
+            paymentMode: bankAmt > 0 ? 'Bank' : 'Cash',
+            source: 'Account Setup',
+            journals
+          });
+        }
+        if (stockAmt > 0) {
+          initialTxns.push({
+            id: `TXN-${1001 + initialTxns.length}`,
+            date: today,
+            type: 'OWNER_CAPITAL',
+            party: `${details.ownerName} (Owner)`,
+            description: 'Opening Stock Capital',
+            amount: stockAmt,
+            paymentMode: 'Adjustment',
+            source: 'Account Setup',
+            journals: [
+              { account: 'Inventory Asset', debit: stockAmt, credit: 0 },
+              { account: 'Owner Capital', debit: 0, credit: stockAmt }
+            ]
+          });
+        }
+
+        const newId = `ACC-${Date.now()}`;
+        const newBiz = {
+          name: details.businessName.trim(),
+          ownerName: details.ownerName.trim(),
+          type: details.businessType,
+          location: details.location.trim() || 'India',
+          gstin: details.gstin.trim(),
+          fy: details.fy || '2026-27 (Apr - Mar)'
+        };
+        const newOpening = { cash: cashAmt, bank: bankAmt, stock: stockAmt };
+
+        setActiveAccountId(newId);
+        safeStorageSet('kf_active_id', newId);
+        setBusiness(newBiz);
+        setOpeningBalances(newOpening);
+        setTransactions(initialTxns);
+        setInventory([]);
+        setParties([]);
+        setActiveTab('dashboard');
+
+        const updated = await vaultSaveAccount({
+          id: newId,
+          business: newBiz,
+          transactions: initialTxns,
+          inventory: [],
+          parties: [],
+          openingBalances: newOpening,
+          updatedAt: Date.now()
+        });
+        setSavedAccounts(updated);
+        showNotification(`Account "${details.businessName}" created & permanently saved!`, 'success');
+      };
+
+      const accounting = useMemo(() => {
+        const ledger = {};
+        Object.keys(ACCOUNT_META).forEach(acc => {
+          ledger[acc] = { debit: 0, credit: 0 };
+        });
+
+        transactions.forEach(txn => {
+          (txn.journals || []).forEach(j => {
+            if (!ledger[j.account]) ledger[j.account] = { debit: 0, credit: 0 };
+            ledger[j.account].debit += Number(j.debit || 0);
+            ledger[j.account].credit += Number(j.credit || 0);
+          });
+        });
+
+        const balances = {};
+        let totalTrialDebit = 0;
+        let totalTrialCredit = 0;
+
+        Object.entries(ledger).forEach(([acc, data]) => {
+          const meta = ACCOUNT_META[acc] || { type: 'Asset', subtype: 'Other', normal: 'Debit' };
+          const net = data.debit - data.credit;
+          balances[acc] = {
+            ...data,
+            meta,
+            netDebit: net > 0 ? net : 0,
+            netCredit: net < 0 ? Math.abs(net) : 0,
+            balance: meta.normal === 'Debit' ? net : -net
+          };
+          totalTrialDebit += balances[acc].netDebit;
+          totalTrialCredit += balances[acc].netCredit;
+        });
+
+        const skuStockValue = inventory.reduce((sum, item) => sum + (item.stock * item.costPrice), 0);
+        const ledgerOpeningStock = balances['Inventory Asset']?.balance || 0;
+        const currentStockValue = inventory.length > 0 ? skuStockValue : ledgerOpeningStock;
+
+        const sales = balances['Sales Revenue']?.balance || 0;
+        const otherIncome = balances['Other Income']?.balance || 0;
+        const purchases = balances['Purchases']?.balance || 0;
+        const operatingExpenses = balances['Operating Expenses']?.balance || 0;
+
+        const calculatedCOGS = Math.max(0, ledgerOpeningStock + purchases - currentStockValue);
+        const grossProfit = sales - calculatedCOGS;
+        const netProfit = grossProfit + otherIncome - operatingExpenses;
+
+        const cashInHand = balances['Cash in Hand']?.balance || 0;
+        const bankBalance = balances['Bank Account']?.balance || 0;
+        const totalLiquidCash = cashInHand + bankBalance;
+        const receivables = balances['Accounts Receivable (Debtors)']?.balance || 0;
+        const payables = balances['Accounts Payable (Creditors)']?.balance || 0;
+        const loanLiability = balances['Business Loan']?.balance || 0;
+        const ownerCapital = (balances['Owner Capital']?.balance || 0) - (balances['Owner Drawings']?.balance || 0);
+
+        const totalAssets = cashInHand + bankBalance + receivables + currentStockValue;
+        const totalLiabilitiesAndEquity = payables + loanLiability + ownerCapital + netProfit;
+
+        const openingCashAndBank = (openingBalances.cash || 0) + (openingBalances.bank || 0);
+        const changeInReceivables = receivables;
+        const changeInInventory = currentStockValue - ledgerOpeningStock;
+        const changeInPayables = payables;
+        const operatingCashFlow = netProfit - changeInReceivables - changeInInventory + changeInPayables;
+        const workingCapital = (totalLiquidCash + receivables + currentStockValue) - payables;
+
+        const partyBalances = {};
+        transactions.forEach(txn => {
+          if (!txn.party || txn.type === 'OWNER_CAPITAL') return;
+          if (!partyBalances[txn.party]) partyBalances[txn.party] = { sales: 0, receipts: 0, purchases: 0, payments: 0 };
+          if (txn.type === 'CREDIT_SALE') partyBalances[txn.party].sales += txn.amount;
+          if (txn.type === 'CUSTOMER_RECEIPT') partyBalances[txn.party].receipts += txn.amount;
+          if (txn.type === 'CREDIT_PURCHASE') partyBalances[txn.party].purchases += txn.amount;
+          if (txn.type === 'SUPPLIER_PAYMENT') partyBalances[txn.party].payments += txn.amount;
+        });
+
+        return {
+          ledger: balances,
+          trialBalance: {
+            totalDebit: totalTrialDebit,
+            totalCredit: totalTrialCredit,
+            isBalanced: Math.abs(totalTrialDebit - totalTrialCredit) < 0.01
+          },
+          pnl: {
+            openingStock: ledgerOpeningStock,
+            purchases,
+            closingStock: currentStockValue,
+            cogs: calculatedCOGS,
+            sales,
+            grossProfit,
+            grossMarginPct: sales > 0 ? ((grossProfit / sales) * 100).toFixed(1) : '0.0',
+            otherIncome,
+            operatingExpenses,
+            netProfit,
+            netMarginPct: sales > 0 ? ((netProfit / sales) * 100).toFixed(1) : '0.0'
+          },
+          balanceSheet: {
+            cashInHand,
+            bankBalance,
+            totalLiquidCash,
+            receivables,
+            closingStock: currentStockValue,
+            totalAssets,
+            payables,
+            loanLiability,
+            ownerCapital,
+            retainedEarnings: netProfit,
+            totalLiabilitiesAndEquity
+          },
+          cashFlow: {
+            openingCashAndBank,
+            netProfit,
+            changeInReceivables,
+            changeInInventory,
+            changeInPayables,
+            operatingCashFlow,
+            closingCashAndBank: totalLiquidCash
+          },
+          workingCapital,
+          partyBalances
+        };
+      }, [transactions, inventory, openingBalances]);
+
+      const handlePostTransaction = (newTxnData) => {
+        const { date, type, party, description, amount, paymentMode, source, productId, quantity, imagePreview } = newTxnData;
+        const numAmount = Number(amount);
+        if (!numAmount || numAmount <= 0) {
+          showNotification("Please enter a valid positive amount.", "error");
+          return false;
+        }
+
+        const cashOrBankAcc = paymentMode === 'Cash' ? 'Cash in Hand' : 'Bank Account';
+        let journals = [];
+
+        switch (type) {
+          case 'CASH_SALE':
+            journals = [{ account: cashOrBankAcc, debit: numAmount, credit: 0 }, { account: 'Sales Revenue', debit: 0, credit: numAmount }];
+            break;
+          case 'CREDIT_SALE':
+            journals = [{ account: 'Accounts Receivable (Debtors)', debit: numAmount, credit: 0 }, { account: 'Sales Revenue', debit: 0, credit: numAmount }];
+            break;
+          case 'CASH_PURCHASE':
+            journals = [{ account: 'Purchases', debit: numAmount, credit: 0 }, { account: cashOrBankAcc, debit: 0, credit: numAmount }];
+            break;
+          case 'CREDIT_PURCHASE':
+            journals = [{ account: 'Purchases', debit: numAmount, credit: 0 }, { account: 'Accounts Payable (Creditors)', debit: 0, credit: numAmount }];
+            break;
+          case 'CUSTOMER_RECEIPT':
+            journals = [{ account: cashOrBankAcc, debit: numAmount, credit: 0 }, { account: 'Accounts Receivable (Debtors)', debit: 0, credit: numAmount }];
+            break;
+          case 'SUPPLIER_PAYMENT':
+            journals = [{ account: 'Accounts Payable (Creditors)', debit: numAmount, credit: 0 }, { account: cashOrBankAcc, debit: 0, credit: numAmount }];
+            break;
+          case 'EXPENSE':
+            journals = [{ account: 'Operating Expenses', debit: numAmount, credit: 0 }, { account: cashOrBankAcc, debit: 0, credit: numAmount }];
+            break;
+          case 'OWNER_CAPITAL':
+            journals = [{ account: cashOrBankAcc, debit: numAmount, credit: 0 }, { account: 'Owner Capital', debit: 0, credit: numAmount }];
+            break;
+          case 'OWNER_DRAWINGS':
+            journals = [{ account: 'Owner Drawings', debit: numAmount, credit: 0 }, { account: cashOrBankAcc, debit: 0, credit: numAmount }];
+            break;
+          default:
+            journals = [{ account: cashOrBankAcc, debit: numAmount, credit: 0 }, { account: 'Other Income', debit: 0, credit: numAmount }];
+        }
+
+        if (productId && quantity > 0) {
+          setInventory(prev => prev.map(item => {
+            if (item.id !== productId) return item;
+            const isSale = type === 'CASH_SALE' || type === 'CREDIT_SALE';
+            const isPurchase = type === 'CASH_PURCHASE' || type === 'CREDIT_PURCHASE';
+            const delta = isSale ? -Number(quantity) : (isPurchase ? Number(quantity) : 0);
+            return { ...item, stock: Math.max(0, item.stock + delta) };
+          }));
+        }
+
+        const cleanParty = (party || '').trim();
+        if (
+          cleanParty !== '' &&
+          !['cash customer', 'walk-in customer'].includes(cleanParty.toLowerCase()) &&
+          !['EXPENSE', 'OWNER_CAPITAL', 'OWNER_DRAWINGS'].includes(type) &&
+          !parties.some(p => p.name.toLowerCase() === cleanParty.toLowerCase())
+        ) {
+          const isSupplier = type.includes('PURCHASE') || type.includes('SUPPLIER');
+          setParties(prev => [...prev, { id: `PTY-${101 + prev.length}`, name: cleanParty, type: isSupplier ? 'Supplier' : 'Customer' }]);
+        }
+
+        const txnRecord = {
+          id: `TXN-${1001 + transactions.length}`,
+          date: date || new Date().toISOString().split('T')[0],
+          type,
+          party: cleanParty || 'General Entry',
+          description: description || type.replace('_', ' '),
+          amount: numAmount,
+          paymentMode: paymentMode || 'Cash',
+          source: source || 'Manual Entry',
+          imagePreview: imagePreview || null,
+          journals
+        };
+
+        setTransactions(prev => [txnRecord, ...prev]);
+        showNotification(`Recorded ${formatINR(numAmount)} & updated statements!`, 'success');
+        return true;
+      };
+
+      const handleDeleteTransaction = (txnId) => {
+        setTransactions(prev => prev.filter(t => t.id !== txnId));
+        showNotification('Entry removed & statements recalculated.', 'success');
+      };
+
+      const handleExportBackup = () => {
+        const backup = { exportedAt: new Date().toISOString(), business, openingBalances, transactions, inventory, parties };
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${(business?.name || 'KhataFlow').replace(/\s+/g, '_')}_Backup.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showNotification('Backup downloaded!', 'success');
+      };
+
+      if (!business) {
+        return (
+          <>
+            {toast && (
+              <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-xl bg-emerald-950 text-emerald-50 border border-emerald-800 text-sm">
+                <Icon name="check" className="w-4 h-4 text-emerald-400" />
+                <span>{toast.message}</span>
+              </div>
+            )}
+            <CreateAccountScreen
+              onCreateAccount={handleCreateAccount}
+              savedAccounts={savedAccounts}
+              onOpenAccount={handleOpenSavedAccount}
+              onDeleteAccount={handleDeleteSavedAccount}
+              onImportBackup={handleImportAccountFile}
+            />
+          </>
+        );
+      }
+
+      const navItems = [
+        { id: 'dashboard', label: 'Business Overview', icon: 'dashboard' },
+        { id: 'entry', label: 'Enter Manually', icon: 'plus' },
+        { id: 'scanner', label: 'Scan Books / Bills', icon: 'camera', badge: 'AI OCR' },
+        { id: 'cfo', label: 'AI CA & CFO', icon: 'sparkles', badge: 'AI' },
+        { id: 'reports', label: 'Financial Statements', icon: 'file' },
+        { id: 'ledger', label: 'Khata & Journal', icon: 'book' },
+        { id: 'inventory', label: 'Stock & Inventory', icon: 'package' },
+        { id: 'parties', label: 'Customers & Suppliers', icon: 'users' },
+        { id: 'simulator', label: 'What-If Simulator', icon: 'calc' },
+        { id: 'setup', label: 'Settings & API Key', icon: 'settings' },
+      ];
+
+      return (
+        <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col md:flex-row">
+          {toast && (
+            <div className={`no-print fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl border text-sm ${
+              toast.type === 'error' ? 'bg-rose-950 text-rose-50 border-rose-800' : 'bg-emerald-950 text-emerald-50 border-emerald-800'
+            }`}>
+              <Icon name={toast.type === 'error' ? 'alert' : 'check'} className="w-4 h-4 text-emerald-400" />
+              <span>{toast.message}</span>
+            </div>
+          )}
+
+          <header className="no-print md:hidden bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-40 shadow">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-emerald-400 flex items-center justify-center font-extrabold text-slate-950 text-sm">KF</div>
+              <div>
+                <h1 className="font-bold text-sm leading-tight">KhataFlow</h1>
+                <p className="text-[11px] text-slate-400 truncate max-w-[150px]">{business.name}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button onClick={() => setActiveTab('scanner')} className="px-2.5 py-1.5 bg-emerald-500 text-slate-950 rounded-lg font-bold text-xs flex items-center gap-1">
+                <Icon name="camera" className="w-3.5 h-3.5" /> Scan
+              </button>
+              <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-1.5 text-slate-300">
+                <Icon name={mobileMenuOpen ? 'x' : 'menu'} className="w-6 h-6" />
+              </button>
+            </div>
+          </header>
+
+          <aside className={`no-print ${mobileMenuOpen ? 'fixed inset-0 top-12 z-30 block' : 'hidden'} md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-slate-900 text-slate-100 border-r border-slate-800 overflow-y-auto`}>
+            <div className="mx-3 mt-3 p-3 rounded-xl bg-slate-800/80 border border-slate-700/60 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase text-emerald-400">● AUTO-SAVED</span>
+                <span className="text-[10px] text-slate-400">FY {business.fy.split(' ')[0]}</span>
+              </div>
+              <div>
+                <p className="text-sm font-bold text-white truncate">{business.name}</p>
+                <p className="text-[11px] text-slate-400 truncate">Owner: {business.ownerName}</p>
+              </div>
+              <button
+                onClick={() => {
+                  setActiveAccountId(null);
+                  setBusiness(null);
+                }}
+                className="w-full py-1.5 px-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-[11px] font-semibold"
+              >
+                Switch / Saved Accounts ({savedAccounts.length})
+              </button>
+            </div>
+
+            <nav className="flex-1 px-3 py-3 space-y-1">
+              {navItems.map((item) => {
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => { setActiveTab(item.id); setMobileMenuOpen(false); }}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition ${
+                      isActive ? 'bg-emerald-500 text-slate-950 font-bold' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Icon name={item.icon} className="w-4 h-4" />
+                      <span>{item.label}</span>
+                    </div>
+                    {item.badge && (
+                      <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold ${isActive ? 'bg-slate-950 text-emerald-400' : 'bg-slate-800 text-emerald-400'}`}>
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="p-3 border-t border-slate-800 bg-slate-950/40 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-slate-200">CA / Debit-Credit View</p>
+                <p className="text-[10px] text-slate-400">{accountantMode ? 'Showing Journal Lines' : 'Owner View'}</p>
+              </div>
+              <button
+                onClick={() => setAccountantMode(!accountantMode)}
+                className={`w-10 h-5 rounded-full transition p-0.5 ${accountantMode ? 'bg-emerald-500' : 'bg-slate-700'}`}
+              >
+                <div className={`w-4 h-4 rounded-full bg-white transition-transform ${accountantMode ? 'translate-x-5' : 'translate-x-0'}`} />
+              </button>
+            </div>
+          </aside>
+
+          <main className="flex-1 md:pl-64 min-h-screen flex flex-col">
+            <div className="no-print hidden md:flex items-center justify-between bg-white border-b border-slate-200 px-6 py-3 sticky top-0 z-20">
+              <div className="flex items-center gap-2.5">
+                <span className="text-sm font-bold text-slate-800">{navItems.find(n => n.id === activeTab)?.label}</span>
+                <span className="text-slate-300">|</span>
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                  <Icon name="shield" className="w-3.5 h-3.5" /> Balanced ({formatINR(accounting.balanceSheet.totalAssets)})
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button onClick={() => window.print()} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold">
+                  <Icon name="printer" className="w-3.5 h-3.5" /> Print / PDF
+                </button>
+                <button onClick={handleExportBackup} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold">
+                  <Icon name="download" className="w-3.5 h-3.5" /> Backup
+                </button>
+                <button onClick={() => setActiveTab('entry')} className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
+                  <Icon name="plus" className="w-3.5 h-3.5" /> Enter Manually
+                </button>
+                <button onClick={() => setActiveTab('scanner')} className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
+                  <Icon name="camera" className="w-3.5 h-3.5 text-emerald-400" /> Scan Khata
+                </button>
+              </div>
+            </div>
+
+            <div className="p-4 sm:p-6 max-w-6xl w-full mx-auto flex-1">
+              {activeTab === 'dashboard' && <DashboardView business={business} accounting={accounting} inventory={inventory} transactions={transactions} setActiveTab={setActiveTab} accountantMode={accountantMode} />}
+              {activeTab === 'entry' && <QuickEntryView onPostTransaction={handlePostTransaction} parties={parties} inventory={inventory} />}
+              {activeTab === 'scanner' && <AiKhataScannerView onPostTransaction={handlePostTransaction} geminiApiKey={geminiApiKey} setActiveTab={setActiveTab} />}
+              {activeTab === 'cfo' && <DigitalCfoView accounting={accounting} business={business} inventory={inventory} transactions={transactions} geminiApiKey={geminiApiKey} />}
+              {activeTab === 'reports' && <FinancialStatementsView accounting={accounting} business={business} />}
+              {activeTab === 'ledger' && <KhataLedgerView transactions={transactions} onDeleteTransaction={handleDeleteTransaction} />}
+              {activeTab === 'inventory' && <InventoryView inventory={inventory} setInventory={setInventory} showNotification={showNotification} />}
+              {activeTab === 'parties' && <PartiesView parties={parties} accounting={accounting} setActiveTab={setActiveTab} />}
+              {activeTab === 'simulator' && <WhatIfSimulatorView accounting={accounting} />}
+              {activeTab === 'setup' && (
+                <BusinessSetupView
+                  business={business}
+                  setBusiness={setBusiness}
+                  geminiApiKey={geminiApiKey}
+                  setGeminiApiKey={setGeminiApiKey}
+                  onExportBackup={handleExportBackup}
+                  onSwitchAccount={() => {
+                    setActiveAccountId(null);
+                    setBusiness(null);
+                  }}
+                  onDeleteAccount={() => handleDeleteSavedAccount(activeAccountId)}
+                  showNotification={showNotification}
+                />
+              )}
+            </div>
+          </main>
+        </div>
+      );
+    }
+
+    function CreateAccountScreen({ onCreateAccount, savedAccounts = [], onOpenAccount, onDeleteAccount, onImportBackup }) {
+      const [businessName, setBusinessName] = useState('');
+      const [ownerName, setOwnerName] = useState('');
+      const [businessType, setBusinessType] = useState('Retail / Kirana / General Store');
+      const [location, setLocation] = useState('');
+      const [gstin, setGstin] = useState('');
+      const [fy, setFy] = useState('2026-27 (Apr - Mar)');
+      const [openingCash, setOpeningCash] = useState('');
+      const [openingBank, setOpeningBank] = useState('');
+      const [openingStock, setOpeningStock] = useState('');
+      const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+      const restoreInputRef = useRef(null);
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!businessName.trim() || !ownerName.trim()) return;
+        onCreateAccount({ businessName, ownerName, businessType, location, gstin, fy, openingCash, openingBank, openingStock });
+      };
+
+      return (
+        <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-center py-8 px-4">
+          <div className="max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-5 space-y-5">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center font-extrabold text-xl text-slate-950">KF</div>
+                <div>
+                  <h1 className="text-2xl font-extrabold text-white">KhataFlow</h1>
+                  <p className="text-xs text-emerald-400 font-bold uppercase tracking-wider">AI CA & Digital CFO</p>
+                </div>
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-bold text-white leading-tight">
+                Your business account stays saved until you delete it.
+              </h2>
+              <p className="text-sm text-slate-400">
+                Create your account once—all your entries, ledgers, and financial statements remain saved automatically in Chrome even after closing the browser.
+              </p>
+
+              {savedAccounts.length > 0 && (
+                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                    Saved Accounts ({savedAccounts.length})
+                  </span>
+                  <div className="space-y-2 max-h-64 overflow-y-auto">
+                    {savedAccounts.map(acc => (
+                      <div key={acc.id} className="p-3 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-between gap-2">
+                        <div className="min-w-0 flex-1 cursor-pointer" onClick={() => onOpenAccount(acc)}>
+                          <p className="font-bold text-sm text-white truncate">{acc.business?.name}</p>
+                          <p className="text-[11px] text-slate-400 truncate">Owner: {acc.business?.ownerName} • {(acc.transactions || []).length} Entries</p>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button onClick={() => onOpenAccount(acc)} className="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold text-xs">
+                            Open
+                          </button>
+                          {confirmDeleteId === acc.id ? (
+                            <button onClick={() => { onDeleteAccount(acc.id); setConfirmDeleteId(null); }} className="px-2 py-1.5 rounded-lg bg-rose-600 text-white font-bold text-[11px]">
+                              Confirm
+                            </button>
+                          ) : (
+                            <button onClick={() => setConfirmDeleteId(acc.id)} className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400" title="Delete Account">
+                              <Icon name="trash" className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <button
+                  type="button"
+                  onClick={() => restoreInputRef.current?.click()}
+                  className="text-xs font-semibold text-slate-300 hover:text-white underline"
+                >
+                  Restore Account from Backup File (.json)
+                </button>
+                <input
+                  ref={restoreInputRef}
+                  type="file"
+                  accept=".json"
+                  onChange={(e) => e.target.files?.[0] && onImportBackup(e.target.files[0])}
+                  className="hidden"
+                />
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 bg-white text-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl">
+              <h3 className="text-lg font-extrabold text-slate-900">Create New Business Account</h3>
+              <p className="text-xs text-slate-500 mb-4">Saved automatically until you permanently delete the account</p>
+
+              <form onSubmit={handleSubmit} className="space-y-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Business / Shop Name *</label>
+                    <input type="text" required value={businessName} onChange={e => setBusinessName(e.target.value)} placeholder="e.g., Verma Kirana Store" className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Owner Name *</label>
+                    <input type="text" required value={ownerName} onChange={e => setOwnerName(e.target.value)} placeholder="e.g., Amit Verma" className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Business Type</label>
+                    <select value={businessType} onChange={e => setBusinessType(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                      <option>Retail / Kirana / General Store</option>
+                      <option>Wholesale & Distribution</option>
+                      <option>Trading & Merchants</option>
+                      <option>Small Manufacturing / MSME</option>
+                      <option>Services / Agency</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">City & State</label>
+                    <input type="text" value={location} onChange={e => setLocation(e.target.value)} placeholder="e.g., Jamshedpur, Jharkhand" className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">GSTIN (Optional)</label>
+                    <input type="text" value={gstin} onChange={e => setGstin(e.target.value)} placeholder="Leave blank if unregistered" className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono uppercase" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Financial Year</label>
+                    <select value={fy} onChange={e => setFy(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                      <option>2026-27 (Apr - Mar)</option>
+                      <option>2025-26 (Apr - Mar)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                  <span className="text-xs font-bold text-slate-700">Starting Balances (Optional — leave blank for ₹0)</span>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] text-slate-600 mb-1">Cash (₹)</label>
+                      <input type="number" min="0" value={openingCash} onChange={e => setOpeningCash(e.target.value)} placeholder="0" className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm bg-white font-semibold" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-600 mb-1">Bank (₹)</label>
+                      <input type="number" min="0" value={openingBank} onChange={e => setOpeningBank(e.target.value)} placeholder="0" className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm bg-white font-semibold" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-600 mb-1">Stock (₹)</label>
+                      <input type="number" min="0" value={openingStock} onChange={e => setOpeningStock(e.target.value)} placeholder="0" className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm bg-white font-semibold" />
+                    </div>
+                  </div>
+                </div>
+
+                <button type="submit" className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg flex items-center justify-center gap-2">
+                  Create & Save Business Account <Icon name="arrowRight" className="w-4 h-4" />
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function DashboardView({ business, accounting, inventory, transactions, setActiveTab, accountantMode }) {
+      const { pnl, balanceSheet, cashFlow, workingCapital } = accounting;
+      const hasOperationalEntries = transactions.some(t => t.type !== 'OWNER_CAPITAL');
+      const lowStockItems = inventory.filter(i => i.stock <= i.reorderLevel);
+
+      const bars = [
+        { label: 'Total Sales', val: pnl.sales, color: 'bg-emerald-500' },
+        { label: 'Gross Profit', val: pnl.grossProfit, color: 'bg-sky-500' },
+        { label: 'Net Profit', val: pnl.netProfit, color: 'bg-indigo-500' },
+        { label: 'Operating Cash', val: cashFlow.operatingCashFlow, color: 'bg-amber-500' }
+      ];
+      const maxBar = Math.max(1, ...bars.map(b => Math.abs(b.val)));
+
+      return (
+        <div className="space-y-5">
+          <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 rounded-2xl p-6 text-white shadow flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-1.5 max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold">
+                <Icon name="sparkles" className="w-3.5 h-3.5" /> KhataFlow AI CA & CFO • {business.name}
+              </span>
+              {!hasOperationalEntries ? (
+                <>
+                  <h2 className="text-xl sm:text-2xl font-bold">Welcome, {business.ownerName}! Your account is saved & ready.</h2>
+                  <p className="text-slate-300 text-xs sm:text-sm">
+                    Opening Assets: <strong>{formatINR(balanceSheet.totalAssets)}</strong>. Record daily sales, purchases, or expenses manually or snap a photo of your Khata book.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h2 className="text-xl sm:text-2xl font-bold">
+                    Net Profit: <span className={pnl.netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}>{formatINR(pnl.netProfit)}</span>
+                  </h2>
+                  <p className="text-slate-300 text-xs sm:text-sm">
+                    Operating Cash Flow: <strong>{formatINR(cashFlow.operatingCashFlow)}</strong> • Pending Customer Udhar: <strong>{formatINR(balanceSheet.receivables)}</strong>
+                  </p>
+                </>
+              )}
+            </div>
+
+            <div className="no-print flex gap-2.5 shrink-0">
+              <button onClick={() => setActiveTab('entry')} className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5">
+                <Icon name="plus" className="w-4 h-4" /> Enter Manually
+              </button>
+              <button onClick={() => setActiveTab('scanner')} className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 border border-white/15">
+                <Icon name="camera" className="w-4 h-4 text-emerald-300" /> Scan Khata
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <KpiCard title="Total Sales" value={formatINR(pnl.sales)} subtitle={`Gross Margin: ${pnl.grossMarginPct}%`} icon="trending" accent="emerald" />
+            <KpiCard title="Net Business Profit" value={formatINR(pnl.netProfit)} subtitle={`Expenses: ${formatINR(pnl.operatingExpenses)}`} icon="rupee" accent={pnl.netProfit >= 0 ? 'blue' : 'rose'} />
+            <KpiCard title="Cash + Bank" value={formatINR(balanceSheet.totalLiquidCash)} subtitle={`Cash: ${formatCompactINR(balanceSheet.cashInHand)} | Bank: ${formatCompactINR(balanceSheet.bankBalance)}`} icon="wallet" accent="amber" />
+            <KpiCard title="Customer Udhar" value={formatINR(balanceSheet.receivables)} subtitle={`Supplier Dues: ${formatCompactINR(balanceSheet.payables)}`} icon="users" accent="purple" />
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div className="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-bold text-slate-900 text-sm">Profit vs. Operating Cash Flow</h3>
+                  <p className="text-xs text-slate-500">Live comparison from your entered transactions</p>
+                </div>
+                <button onClick={() => setActiveTab('cfo')} className="no-print text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+                  Consult AI CA & CFO →
+                </button>
+              </div>
+              <div className="space-y-3 pt-2">
+                {bars.map((b, i) => {
+                  const pct = Math.min(100, Math.round((Math.abs(b.val) / maxBar) * 100));
+                  return (
+                    <div key={i} className="space-y-1">
+                      <div className="flex justify-between text-xs font-semibold">
+                        <span className="text-slate-700">{b.label}</span>
+                        <span className={b.val < 0 ? 'text-rose-600' : 'text-slate-900'}>{formatINR(b.val)}</span>
+                      </div>
+                      <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                        <div className={`h-full rounded-full ${b.val < 0 ? 'bg-rose-500' : b.color}`} style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+              <h3 className="font-bold text-slate-900 text-sm">Working Capital Snapshot</h3>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex justify-between items-center">
+                <span className="text-xs text-slate-600">Closing Stock Value</span>
+                <span className="font-bold text-sm">{formatINR(balanceSheet.closingStock)}</span>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex justify-between items-center">
+                <span className="text-xs text-slate-600">Customer Udhar Pending</span>
+                <span className="font-bold text-sm text-amber-700">{formatINR(balanceSheet.receivables)}</span>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex justify-between items-center">
+                <span className="text-xs text-slate-600">Net Working Capital</span>
+                <span className="font-bold text-sm text-emerald-700">{formatINR(workingCapital)}</span>
+              </div>
+              {lowStockItems.length > 0 && (
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                  <strong>Low Stock Alert:</strong> {lowStockItems.map(i => i.name).join(', ')}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+              <h3 className="font-bold text-slate-900 text-sm">Recent Entries ({transactions.length})</h3>
+              {transactions.length > 0 && (
+                <button onClick={() => setActiveTab('ledger')} className="no-print text-xs font-bold text-emerald-700 hover:underline">
+                  View Full Register →
+                </button>
+              )}
+            </div>
+            {transactions.length === 0 ? (
+              <div className="p-8 text-center space-y-2">
+                <p className="font-bold text-slate-800 text-sm">No entries recorded yet</p>
+                <p className="text-xs text-slate-500">Click "Enter Manually" or "Scan Khata" to record your first entry.</p>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {transactions.slice(0, 6).map(txn => (
+                  <div key={txn.id} className="px-5 py-3 flex items-center justify-between gap-2 hover:bg-slate-50">
+                    <div>
+                      <p className="font-bold text-xs sm:text-sm text-slate-900">{txn.party}</p>
+                      <p className="text-[11px] text-slate-500">{txn.description} • {txn.date} ({txn.paymentMode})</p>
+                      {accountantMode && (
+                        <div className="mt-1 flex flex-wrap gap-1.5">
+                          {txn.journals.map((j, i) => (
+                            <span key={i} className="text-[10px] font-mono bg-slate-100 px-1.5 py-0.5 rounded">
+                              {j.debit > 0 ? `Dr ${j.account}: ${formatINR(j.debit)}` : `Cr ${j.account}: ${formatINR(j.credit)}`}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <p className="font-bold text-xs sm:text-sm text-slate-900">{formatINR(txn.amount)}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function KpiCard({ title, value, subtitle, icon, accent }) {
+      const colors = {
+        emerald: 'bg-emerald-50 text-emerald-600 border-emerald-100',
+        blue: 'bg-sky-50 text-sky-600 border-sky-100',
+        amber: 'bg-amber-50 text-amber-600 border-amber-100',
+        purple: 'bg-indigo-50 text-indigo-600 border-indigo-100',
+        rose: 'bg-rose-50 text-rose-600 border-rose-100'
+      };
+      return (
+        <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold text-slate-500 uppercase">{title}</span>
+            <div className={`w-8 h-8 rounded-xl flex items-center justify-center border ${colors[accent]}`}>
+              <Icon name={icon} className="w-4 h-4" />
+            </div>
+          </div>
+          <p className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2.5">{value}</p>
+          <p className="text-xs text-slate-500 mt-1">{subtitle}</p>
+        </div>
+      );
+    }
+
+    function QuickEntryView({ onPostTransaction, parties, inventory }) {
+      const today = new Date().toISOString().split('T')[0];
+      const [txnType, setTxnType] = useState('CASH_SALE');
+      const [party, setParty] = useState('');
+      const [amount, setAmount] = useState('');
+      const [paymentMode, setPaymentMode] = useState('UPI');
+      const [date, setDate] = useState(today);
+      const [description, setDescription] = useState('');
+      const [selectedProduct, setSelectedProduct] = useState('');
+      const [quantity, setQuantity] = useState(1);
+
+      const actionTypes = [
+        { id: 'CASH_SALE', label: 'Cash / UPI Sale', desc: 'Paid immediately', defaultMode: 'UPI' },
+        { id: 'CREDIT_SALE', label: 'Udhar Sale (Credit)', desc: 'Customer pays later', defaultMode: 'Credit' },
+        { id: 'CUSTOMER_RECEIPT', label: 'Customer Paid Udhar', desc: 'Received pending money', defaultMode: 'UPI' },
+        { id: 'CASH_PURCHASE', label: 'Cash / UPI Purchase', desc: 'Bought goods & paid', defaultMode: 'Bank' },
+        { id: 'CREDIT_PURCHASE', label: 'Credit Purchase', desc: 'Supplier bill on credit', defaultMode: 'Credit' },
+        { id: 'SUPPLIER_PAYMENT', label: 'Paid Supplier', desc: 'Settled supplier dues', defaultMode: 'Bank' },
+        { id: 'EXPENSE', label: 'Business Expense', desc: 'Rent, salary, bills', defaultMode: 'Cash' },
+        { id: 'OWNER_CAPITAL', label: 'Add Owner Capital', desc: 'Invested funds', defaultMode: 'Bank' },
+        { id: 'OWNER_DRAWINGS', label: 'Owner Withdrawal', desc: 'Personal drawings', defaultMode: 'Cash' },
+      ];
+
+      const handleProductChange = (prodId) => {
+        setSelectedProduct(prodId);
+        const prod = inventory.find(p => p.id === prodId);
+        if (prod) {
+          const price = txnType.includes('PURCHASE') ? prod.costPrice : prod.sellPrice;
+          setAmount(String(price * quantity));
+          setDescription(`${prod.name} x ${quantity} ${prod.unit}`);
+        }
+      };
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        const ok = onPostTransaction({
+          date,
+          type: txnType,
+          party: party.trim() || (txnType === 'CASH_SALE' ? 'Walk-in Customer' : 'General Account'),
+          description: description || actionTypes.find(a => a.id === txnType)?.label,
+          amount: Number(amount),
+          paymentMode,
+          source: 'Manual Entry',
+          productId: selectedProduct || null,
+          quantity: selectedProduct ? quantity : 0
+        });
+        if (ok) {
+          setAmount(''); setDescription(''); setParty(''); setSelectedProduct(''); setQuantity(1);
+        }
+      };
+
+      return (
+        <div className="max-w-3xl mx-auto bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Enter Transaction Manually</h2>
+            <p className="text-xs text-slate-500">Pick what happened and enter the amount—double-entry journals are created automatically.</p>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {actionTypes.map(t => (
+              <button
+                type="button"
+                key={t.id}
+                onClick={() => { setTxnType(t.id); setPaymentMode(t.defaultMode); }}
+                className={`p-2.5 rounded-xl border text-left transition ${
+                  txnType === t.id ? 'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-500/20' : 'border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <p className={`text-xs font-bold ${txnType === t.id ? 'text-emerald-900' : 'text-slate-800'}`}>{t.label}</p>
+                <p className="text-[10px] text-slate-500">{t.desc}</p>
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4 pt-2 border-t border-slate-100">
+            {inventory.length > 0 && (txnType.includes('SALE') || txnType.includes('PURCHASE')) && (
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Link Stock Product (Optional)</label>
+                  <select value={selectedProduct} onChange={e => handleProductChange(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white">
+                    <option value="">-- General / No Specific Item --</option>
+                    {inventory.map(item => <option key={item.id} value={item.id}>{item.name} (Stock: {item.stock})</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Qty</label>
+                  <input type="number" min="1" value={quantity} onChange={e => setQuantity(Math.max(1, Number(e.target.value)))} disabled={!selectedProduct} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white" />
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  {txnType === 'EXPENSE' ? 'Expense Head (e.g., Shop Rent) *' : 'Party / Customer / Supplier Name *'}
+                </label>
+                <input type="text" list="parties-list" required value={party} onChange={e => setParty(e.target.value)} placeholder="e.g., Ramesh Traders" className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                <datalist id="parties-list">{parties.map(p => <option key={p.id} value={p.name} />)}</datalist>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Amount (₹) *</label>
+                <input type="number" required min="1" step="any" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0" className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Payment Mode</label>
+                <select value={paymentMode} onChange={e => setPaymentMode(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                  <option value="UPI">UPI / QR</option>
+                  <option value="Cash">Cash (Galla)</option>
+                  <option value="Bank">Bank Transfer / Cheque</option>
+                  <option value="Credit">Credit (Udhar)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Date</label>
+                <input type="date" value={date} onChange={e => setDate(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Notes / Bill Reference (Optional)</label>
+              <input type="text" value={description} onChange={e => setDescription(e.target.value)} placeholder="e.g., Bill #104, 5 bags..." className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+
+            <button type="submit" className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow">
+              Post Entry to Accounting Engine
+            </button>
+          </form>
+        </div>
+      );
+    }
+
+    function AiKhataScannerView({ onPostTransaction, geminiApiKey, setActiveTab }) {
+      const [imageBase64, setImageBase64] = useState(null);
+      const [imageMime, setImageMime] = useState('image/jpeg');
+      const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
+      const [isScanning, setIsScanning] = useState(false);
+      const [scanError, setScanError] = useState(null);
+      const [extractedItems, setExtractedItems] = useState([]);
+      const fileInputRef = useRef(null);
+
+      const handleFileUpload = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          setImagePreviewUrl(reader.result);
+          setImageBase64(reader.result.split(',')[1]);
+          setImageMime(file.type || 'image/jpeg');
+          setScanError(null);
+          setExtractedItems([]);
+        };
+        reader.readAsDataURL(file);
+      };
+
+      const addBlankDraftRow = () => {
+        const today = new Date().toISOString().split('T')[0];
+        setExtractedItems(prev => [
+          ...prev,
+          { tempId: Date.now(), date: today, type: 'CREDIT_SALE', party: '', description: 'From uploaded book', amount: 0, paymentMode: 'Credit', approved: false }
+        ]);
+      };
+
+      const analyzeImageWithGemini = async () => {
+        if (!imageBase64) return;
+        if (!geminiApiKey) {
+          setScanError("No Gemini API Key added yet. Click 'Go to Settings' to paste a free Gemini API key for automatic handwriting OCR, or click '+ Add Entry Row' below to transcribe alongside your photo.");
+          addBlankDraftRow();
+          return;
+        }
+
+        setIsScanning(true);
+        setScanError(null);
+
+        try {
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey.trim()}`;
+          const today = new Date().toISOString().split('T')[0];
+          const prompt = `Extract all financial transactions from this photo of an Indian shopkeeper's handwritten notebook (Khata/Kachi Bahi) or bill. Map Udhar/Baki to CREDIT_SALE, Jama/Received to CUSTOMER_RECEIPT, Kharcha/Rent/Bill to EXPENSE, Cash sale to CASH_SALE, Purchase bill to CREDIT_PURCHASE. Return ONLY a JSON array of objects with keys: date (YYYY-MM-DD, default ${today}), type (one of CASH_SALE, CREDIT_SALE, CASH_PURCHASE, CREDIT_PURCHASE, CUSTOMER_RECEIPT, SUPPLIER_PAYMENT, EXPENSE), party, description, amount (number), paymentMode (Cash, UPI, Bank, Credit).`;
+
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: prompt },
+                  { inlineData: { mimeType: imageMime, data: imageBase64 } }
+                ]
+              }],
+              generationConfig: { responseMimeType: "application/json" }
+            })
+          });
+
+          if (!response.ok) throw new Error(`API Error (${response.status}). Check your Gemini API Key in Settings.`);
+          const data = await response.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          const parsed = JSON.parse(rawText);
+          setExtractedItems(parsed.map((item, idx) => ({ ...item, tempId: idx + 1, approved: false })));
+        } catch (err) {
+          setScanError(err.message || "Could not scan image. You can also add rows manually alongside your photo below.");
+        } finally {
+          setIsScanning(false);
+        }
+      };
+
+      const handleUpdateDraft = (tempId, field, value) => {
+        setExtractedItems(prev => prev.map(item => item.tempId === tempId ? { ...item, [field]: value } : item));
+      };
+
+      const handleApproveSingle = (item) => {
+        const ok = onPostTransaction({ ...item, source: 'Scanned Book / Bill', imagePreview: imagePreviewUrl });
+        if (ok) {
+          setExtractedItems(prev => prev.map(i => i.tempId === item.tempId ? { ...i, approved: true } : i));
+        }
+      };
+
+      return (
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full mb-1">
+                <Icon name="camera" className="w-3 h-3" /> Snap-to-Entry Khata Scanner
+              </span>
+              <h2 className="text-lg font-bold text-slate-900">Click a Photo of Your Physical Khata Book or Paper Bills</h2>
+              <p className="text-xs text-slate-500">Upload a photo of your daily register, review the extracted entries, and confirm to post.</p>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => fileInputRef.current?.click()} className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
+                <Icon name="upload" className="w-4 h-4" /> Take Photo / Upload
+              </button>
+              <input ref={fileInputRef} type="file" accept="image/*" capture="environment" onChange={handleFileUpload} className="hidden" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-5 space-y-3">
+              <div onClick={() => fileInputRef.current?.click()} className="border-2 border-dashed border-slate-300 hover:border-emerald-500 cursor-pointer rounded-2xl bg-slate-50 min-h-[260px] flex flex-col items-center justify-center p-4">
+                {imagePreviewUrl ? (
+                  <img src={imagePreviewUrl} alt="Uploaded Khata" className="max-h-[380px] rounded-xl object-contain shadow" />
+                ) : (
+                  <div className="text-center space-y-2 p-4">
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+                      <Icon name="camera" className="w-6 h-6" />
+                    </div>
+                    <p className="text-sm font-bold text-slate-800">Tap to Capture or Upload Register Page</p>
+                    <p className="text-xs text-slate-500">Works with handwritten Kachi Bahi, cash memos, and bills</p>
+                  </div>
+                )}
+              </div>
+
+              {imagePreviewUrl && (
+                <button onClick={analyzeImageWithGemini} disabled={isScanning} className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2">
+                  <Icon name="sparkles" className="w-4 h-4 text-emerald-400" />
+                  {isScanning ? 'Reading Handwriting & Bills...' : 'Read Entries with AI Vision'}
+                </button>
+              )}
+
+              {scanError && (
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-2">
+                  <p>{scanError}</p>
+                  {!geminiApiKey && (
+                    <button onClick={() => setActiveTab('setup')} className="underline font-bold text-emerald-800">
+                      Go to Settings to paste free Gemini API Key →
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="lg:col-span-7 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-slate-900 text-sm">Extracted Entries for Verification ({extractedItems.length})</h3>
+                <button onClick={addBlankDraftRow} className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">
+                  + Add Entry Row
+                </button>
+              </div>
+
+              {extractedItems.length === 0 ? (
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-8 text-center space-y-1.5">
+                  <p className="text-sm font-bold text-slate-700">Human-in-the-Loop Verification</p>
+                  <p className="text-xs text-slate-500">Upload a photo of your book and click "Read Entries with AI Vision" (or "+ Add Entry Row") to review entries before posting.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {extractedItems.map(item => (
+                    <div key={item.tempId} className={`p-3.5 rounded-2xl border ${item.approved ? 'bg-emerald-50/70 border-emerald-200' : 'bg-white border-slate-200 shadow-sm'}`}>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-500 uppercase">Type</label>
+                          <select disabled={item.approved} value={item.type} onChange={e => handleUpdateDraft(item.tempId, 'type', e.target.value)} className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-semibold bg-white">
+                            <option value="CASH_SALE">Cash / UPI Sale</option>
+                            <option value="CREDIT_SALE">Credit Sale (Udhar)</option>
+                            <option value="CASH_PURCHASE">Cash Purchase</option>
+                            <option value="CREDIT_PURCHASE">Credit Purchase</option>
+                            <option value="CUSTOMER_RECEIPT">Customer Paid Udhar (Jama)</option>
+                            <option value="SUPPLIER_PAYMENT">Paid Supplier</option>
+                            <option value="EXPENSE">Expense (Kharcha)</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-500 uppercase">Party / Account</label>
+                          <input type="text" disabled={item.approved} value={item.party} onChange={e => handleUpdateDraft(item.tempId, 'party', e.target.value)} placeholder="Customer or Expense name" className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-semibold" />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-500 uppercase">Amount (₹)</label>
+                          <input type="number" disabled={item.approved} value={item.amount} onChange={e => handleUpdateDraft(item.tempId, 'amount', Number(e.target.value))} className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-bold" />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-500 uppercase">Mode</label>
+                          <select disabled={item.approved} value={item.paymentMode} onChange={e => handleUpdateDraft(item.tempId, 'paymentMode', e.target.value)} className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white">
+                            <option value="Cash">Cash</option>
+                            <option value="UPI">UPI</option>
+                            <option value="Bank">Bank</option>
+                            <option value="Credit">Credit</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
+                        <span className="text-xs text-slate-500 truncate">{item.description}</span>
+                        {item.approved ? (
+                          <span className="text-xs font-bold text-emerald-700">✓ Posted</span>
+                        ) : (
+                          <button onClick={() => handleApproveSingle(item)} className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                            Confirm & Post
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function DigitalCfoView({ accounting, business, inventory, transactions, geminiApiKey }) {
+      const [question, setQuestion] = useState('');
+      const [isLoading, setIsLoading] = useState(false);
+      const [messages, setMessages] = useState([{
+        role: 'assistant',
+        text: `Namaste ${business.ownerName}! I am your AI Chartered Accountant & Digital CFO for ${business.name}.\n\nLive Books Summary:\n• Total Sales: ${formatINR(accounting.pnl.sales)}\n• Net Profit: ${formatINR(accounting.pnl.netProfit)}\n• Cash + Bank Balance: ${formatINR(accounting.balanceSheet.totalLiquidCash)}\n• Pending Customer Udhar: ${formatINR(accounting.balanceSheet.receivables)}\n\nAsk me anything about your profit, cash flow, or working capital!`
+      }]);
+
+      const generateBuiltInCfoReply = (q) => {
+        const { pnl, balanceSheet, cashFlow, workingCapital } = accounting;
+        const lower = q.toLowerCase();
+        if (transactions.length === 0) {
+          return `Direct Answer: Your books currently have ₹0 in operational entries.\n\nNext Step: Go to "Enter Manually" or "Scan Khata" to record your daily sales, purchases, and expenses. Once recorded, I will audit your margins, cash flow, and working capital automatically.`;
+        }
+        if (lower.includes('cash') || lower.includes('different') || lower.includes('profit')) {
+          return `Direct Answer: Your Net Profit is ${formatINR(pnl.netProfit)}, whereas your Operating Cash Flow is ${formatINR(cashFlow.operatingCashFlow)}.\n\nWhy They Differ:\n• Uncollected Customer Udhar (Receivables): ${formatINR(balanceSheet.receivables)} is counted in sales profit, but cash has not arrived yet.\n• Stock Value Held: ${formatINR(balanceSheet.closingStock)} is invested in inventory.\n• Cash + Bank Available Today: ${formatINR(balanceSheet.totalLiquidCash)}.\n\nRecommended Action: Follow up on ${formatINR(balanceSheet.receivables)} of pending customer Udhar to convert paper profit into liquid cash.`;
+        }
+        if (lower.includes('inventory') || lower.includes('afford') || lower.includes('buy')) {
+          const safeBudget = Math.max(0, balanceSheet.totalLiquidCash - balanceSheet.payables);
+          return `Direct Answer: You currently have ${formatINR(balanceSheet.totalLiquidCash)} in Cash + Bank and ${formatINR(balanceSheet.payables)} owed to suppliers.\n\nCA & CFO Analysis:\n• Safe Inventory Purchasing Power: ${formatINR(safeBudget)} (after keeping aside supplier payables).\n• Current Stock Value: ${formatINR(balanceSheet.closingStock)}.\n\nRecommended Action: Avoid over-buying slow-moving stock unless you collect pending Udhar (${formatINR(balanceSheet.receivables)}).`;
+        }
+        return `CA & CFO Health Check for ${business.name}:\n• Total Revenue: ${formatINR(pnl.sales)} (Gross Margin: ${pnl.grossMarginPct}%)\n• Operating Expenses: ${formatINR(pnl.operatingExpenses)}\n• Net Profit: ${formatINR(pnl.netProfit)} (${pnl.netMarginPct}% Net Margin)\n• Liquid Cash + Bank: ${formatINR(balanceSheet.totalLiquidCash)}\n• Net Working Capital: ${formatINR(workingCapital)}\n\nRecommended Action: Keep operating expenses below 15% of sales and collect customer Udhar (${formatINR(balanceSheet.receivables)}) on time.`;
+      };
+
+      const askDigitalCfo = async (promptText) => {
+        const query = promptText || question;
+        if (!query.trim()) return;
+        setMessages(prev => [...prev, { role: 'user', text: query }]);
+        setQuestion('');
+        setIsLoading(true);
+
+        if (!geminiApiKey) {
+          setTimeout(() => {
+            setMessages(prev => [...prev, { role: 'assistant', text: generateBuiltInCfoReply(query) }]);
+            setIsLoading(false);
+          }, 250);
+          return;
+        }
+
+        try {
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey.trim()}`;
+          const context = { business, pnl: accounting.pnl, balanceSheet: accounting.balanceSheet, cashFlow: accounting.cashFlow, workingCapital: accounting.workingCapital };
+          const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `You are an Indian CA & CFO for ${business.name}. Use ONLY these exact JSON figures (never invent numbers): ${JSON.stringify(context)}. Question: ${query}` }] }]
+            })
+          });
+          const data = await res.json();
+          const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || generateBuiltInCfoReply(query);
+          setMessages(prev => [...prev, { role: 'assistant', text: reply }]);
+        } catch (e) {
+          setMessages(prev => [...prev, { role: 'assistant', text: generateBuiltInCfoReply(query) }]);
+        } finally {
+          setIsLoading(false);
+        }
+      };
+
+      const quickPrompts = [
+        "Audit my current books & give me a health check",
+        "Why is my cash balance different from my net profit?",
+        "Can I afford to buy more inventory right now?"
+      ];
+
+      return (
+        <div className="max-w-4xl mx-auto flex flex-col h-[75vh] bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <Icon name="sparkles" className="w-5 h-5 text-emerald-400" />
+              <div>
+                <h2 className="font-bold text-sm">KhataFlow AI CA & Digital CFO</h2>
+                <p className="text-[11px] text-slate-400">Grounded strictly in your live books</p>
+              </div>
+            </div>
+            <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2.5 py-1 rounded-full font-bold">
+              {geminiApiKey ? 'Gemini AI Connected' : 'Built-In CFO Active'}
+            </span>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-5 space-y-3 bg-slate-50/70">
+            {messages.map((m, idx) => (
+              <div key={idx} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed whitespace-pre-line shadow-sm ${
+                  m.role === 'user' ? 'bg-slate-900 text-white rounded-br-none' : 'bg-white text-slate-800 border border-slate-200 rounded-bl-none'
+                }`}>
+                  {m.text}
+                </div>
+              </div>
+            ))}
+            {isLoading && <div className="text-xs text-slate-500 italic">Analyzing your books...</div>}
+          </div>
+
+          <div className="px-4 py-2 bg-white border-t border-slate-100 flex items-center gap-2 overflow-x-auto">
+            {quickPrompts.map((q, i) => (
+              <button key={i} onClick={() => askDigitalCfo(q)} className="text-xs px-3 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 text-slate-700 whitespace-nowrap border border-slate-200">
+                {q}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={e => { e.preventDefault(); askDigitalCfo(); }} className="p-3.5 bg-white border-t border-slate-200 flex gap-2">
+            <input type="text" value={question} onChange={e => setQuestion(e.target.value)} placeholder="Ask your AI CA & CFO..." className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+            <button type="submit" className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">Ask</button>
+          </form>
+        </div>
+      );
+    }
+
+    function FinancialStatementsView({ accounting, business }) {
+      const [tab, setTab] = useState('pnl');
+      const { pnl, balanceSheet, cashFlow, trialBalance, ledger } = accounting;
+
+      return (
+        <div className="space-y-5">
+          <div className="no-print bg-white p-2 rounded-2xl border border-slate-200 flex flex-wrap gap-2">
+            {[
+              { id: 'pnl', label: 'Trading & Profit & Loss' },
+              { id: 'bs', label: 'Balance Sheet' },
+              { id: 'cf', label: 'Cash Flow Statement' },
+              { id: 'tb', label: 'Trial Balance' }
+            ].map(t => (
+              <button key={t.id} onClick={() => setTab(t.id)} className={`px-4 py-2 rounded-xl text-xs font-bold ${tab === t.id ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}>
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+              <div>
+                <h2 className="font-extrabold text-slate-900">{business.name}</h2>
+                <p className="text-xs text-slate-500">FY {business.fy} • {business.location}</p>
+              </div>
+              <span className="text-xs font-bold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">Live Automated Statement</span>
+            </div>
+
+            {tab === 'pnl' && (
+              <div className="p-6 divide-y divide-slate-100">
+                <Row label="Total Sales Revenue" val={pnl.sales} bold />
+                <Row label="Opening Stock" val={pnl.openingStock} />
+                <Row label="Add: Purchases" val={pnl.purchases} />
+                <Row label="Less: Closing Stock" val={-pnl.closingStock} />
+                <Row label="Cost of Goods Sold (COGS)" val={pnl.cogs} bold />
+                <div className="py-3 px-4 bg-sky-50 flex justify-between font-bold text-sky-950 text-sm">
+                  <span>Gross Profit ({pnl.grossMarginPct}%)</span>
+                  <span>{formatINR(pnl.grossProfit)}</span>
+                </div>
+                <Row label="Add: Other Income" val={pnl.otherIncome} />
+                <Row label="Less: Operating Expenses" val={pnl.operatingExpenses} />
+                <div className="py-4 px-4 bg-emerald-50 flex justify-between font-extrabold text-emerald-950 text-base">
+                  <span>Net Profit ({pnl.netMarginPct}%)</span>
+                  <span>{formatINR(pnl.netProfit)}</span>
+                </div>
+              </div>
+            )}
+
+            {tab === 'bs' && (
+              <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="border border-slate-200 rounded-xl overflow-hidden">
+                  <div className="bg-slate-900 text-white px-4 py-2.5 font-bold text-xs">ASSETS</div>
+                  <div className="divide-y divide-slate-100">
+                    <Row label="Cash in Hand" val={balanceSheet.cashInHand} />
+                    <Row label="Bank Balance" val={balanceSheet.bankBalance} />
+                    <Row label="Customer Udhar (Debtors)" val={balanceSheet.receivables} />
+                    <Row label="Closing Stock" val={balanceSheet.closingStock} />
+                    <div className="bg-slate-100 px-4 py-3 flex justify-between font-extrabold text-sm">
+                      <span>TOTAL ASSETS</span><span>{formatINR(balanceSheet.totalAssets)}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="border border-slate-200 rounded-xl overflow-hidden">
+                  <div className="bg-slate-900 text-white px-4 py-2.5 font-bold text-xs">LIABILITIES & EQUITY</div>
+                  <div className="divide-y divide-slate-100">
+                    <Row label="Supplier Dues (Creditors)" val={balanceSheet.payables} />
+                    <Row label="Business Loans" val={balanceSheet.loanLiability} />
+                    <Row label="Owner Capital" val={balanceSheet.ownerCapital} />
+                    <Row label="Retained Net Profit" val={balanceSheet.retainedEarnings} />
+                    <div className="bg-slate-100 px-4 py-3 flex justify-between font-extrabold text-sm">
+                      <span>TOTAL LIABILITIES & EQUITY</span><span>{formatINR(balanceSheet.totalLiabilitiesAndEquity)}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {tab === 'cf' && (
+              <div className="p-6 divide-y divide-slate-100">
+                <Row label="Net Accounting Profit" val={cashFlow.netProfit} bold />
+                <Row label="Less: Unpaid Customer Udhar" val={-cashFlow.changeInReceivables} />
+                <Row label="Less / Add: Inventory Change" val={-cashFlow.changeInInventory} />
+                <Row label="Add: Unpaid Supplier Dues" val={cashFlow.changeInPayables} />
+                <div className="py-3 px-4 bg-sky-50 flex justify-between font-bold text-sky-950 text-sm">
+                  <span>Operating Cash Flow</span><span>{formatINR(cashFlow.operatingCashFlow)}</span>
+                </div>
+                <Row label="Opening Cash & Bank" val={cashFlow.openingCashAndBank} />
+                <div className="py-4 px-4 bg-emerald-50 flex justify-between font-extrabold text-emerald-950 text-base">
+                  <span>Closing Cash & Bank</span><span>{formatINR(cashFlow.closingCashAndBank)}</span>
+                </div>
+              </div>
+            )}
+
+            {tab === 'tb' && (
+              <div className="p-6 overflow-x-auto">
+                <table className="w-full text-left text-xs sm:text-sm">
+                  <thead className="bg-slate-100 text-slate-700 uppercase">
+                    <tr><th className="p-3">Account</th><th className="p-3 text-right">Debit (₹)</th><th className="p-3 text-right">Credit (₹)</th></tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {Object.entries(ledger).filter(([_, d]) => d.netDebit > 0 || d.netCredit > 0).map(([acc, d]) => (
+                      <tr key={acc}>
+                        <td className="p-3 font-semibold">{acc}</td>
+                        <td className="p-3 text-right font-mono">{d.netDebit > 0 ? formatINR(d.netDebit) : '-'}</td>
+                        <td className="p-3 text-right font-mono">{d.netCredit > 0 ? formatINR(d.netCredit) : '-'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot className="bg-slate-900 text-white font-bold">
+                    <tr>
+                      <td className="p-3">TOTAL</td>
+                      <td className="p-3 text-right font-mono">{formatINR(trialBalance.totalDebit)}</td>
+                      <td className="p-3 text-right font-mono">{formatINR(trialBalance.totalCredit)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function Row({ label, val, bold }) {
+      return (
+        <div className={`px-4 py-2.5 flex justify-between text-xs sm:text-sm ${bold ? 'font-bold text-slate-900' : 'text-slate-700'}`}>
+          <span>{label}</span>
+          <span className="font-mono">{formatINR(val)}</span>
+        </div>
+      );
+    }
+
+    function KhataLedgerView({ transactions, onDeleteTransaction }) {
+      const [search, setSearch] = useState('');
+      const [previewImg, setPreviewImg] = useState(null);
+      const filtered = transactions.filter(t =>
+        t.party.toLowerCase().includes(search.toLowerCase()) ||
+        t.description.toLowerCase().includes(search.toLowerCase())
+      );
+
+      return (
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+          {previewImg && (
+            <div className="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4" onClick={() => setPreviewImg(null)}>
+              <div className="bg-white rounded-2xl p-4 max-w-xl w-full space-y-2" onClick={e => e.stopPropagation()}>
+                <div className="flex justify-between items-center">
+                  <span className="font-bold text-sm">Scanned Book Proof</span>
+                  <button onClick={() => setPreviewImg(null)}><Icon name="x" className="w-5 h-5" /></button>
+                </div>
+                <img src={previewImg} alt="Proof" className="max-h-[70vh] mx-auto rounded-xl" />
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 className="text-lg font-bold text-slate-900">Khata & Double-Entry Journal</h2>
+            <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search party or note..." className="rounded-xl border border-slate-300 px-3.5 py-2 text-xs sm:text-sm w-full sm:w-64" />
+          </div>
+
+          <div className="overflow-x-auto border border-slate-200 rounded-xl">
+            <table className="w-full text-left text-xs sm:text-sm">
+              <thead className="bg-slate-100 text-slate-700 uppercase text-[11px]">
+                <tr>
+                  <th className="p-3">Date / ID</th>
+                  <th className="p-3">Party & Details</th>
+                  <th className="p-3">Journals</th>
+                  <th className="p-3 text-right">Amount</th>
+                  <th className="no-print p-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filtered.length === 0 ? (
+                  <tr><td colSpan="5" className="p-8 text-center text-slate-400">No entries recorded yet.</td></tr>
+                ) : filtered.map(txn => (
+                  <tr key={txn.id} className="hover:bg-slate-50 align-top">
+                    <td className="p-3 whitespace-nowrap">
+                      <p className="font-semibold">{txn.date}</p>
+                      <p className="text-[10px] font-mono text-slate-400">{txn.id}</p>
+                    </td>
+                    <td className="p-3">
+                      <p className="font-bold text-slate-900">{txn.party}</p>
+                      <p className="text-xs text-slate-500">{txn.description} ({txn.paymentMode})</p>
+                      {txn.imagePreview && (
+                        <button onClick={() => setPreviewImg(txn.imagePreview)} className="mt-1 text-[11px] font-bold text-emerald-700 underline">
+                          View Scanned Photo
+                        </button>
+                      )}
+                    </td>
+                    <td className="p-3 font-mono text-[11px] space-y-0.5">
+                      {txn.journals.map((j, i) => (
+                        <div key={i}>{j.debit > 0 ? `Dr ${j.account}: ${formatINR(j.debit)}` : `Cr ${j.account}: ${formatINR(j.credit)}`}</div>
+                      ))}
+                    </td>
+                    <td className="p-3 text-right font-bold whitespace-nowrap">{formatINR(txn.amount)}</td>
+                    <td className="no-print p-3 text-right">
+                      <button onClick={() => onDeleteTransaction(txn.id)} className="p-1.5 text-slate-400 hover:text-rose-600 rounded" title="Delete Entry">
+                        <Icon name="trash" className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    }
+
+    function InventoryView({ inventory, setInventory, showNotification }) {
+      const [name, setName] = useState('');
+      const [cost, setCost] = useState('');
+      const [sell, setSell] = useState('');
+      const [stock, setStock] = useState('');
+
+      const addItem = (e) => {
+        e.preventDefault();
+        if (!name || !cost || !sell) return;
+        setInventory(prev => [...prev, {
+          id: `PRD-${101 + prev.length}`,
+          name: name.trim(),
+          costPrice: Number(cost),
+          sellPrice: Number(sell),
+          stock: Number(stock || 0),
+          reorderLevel: 10,
+          unit: 'Units'
+        }]);
+        setName(''); setCost(''); setSell(''); setStock('');
+        showNotification("Product added to stock register!");
+      };
+
+      return (
+        <div className="space-y-5">
+          <form onSubmit={addItem} className="bg-white rounded-2xl p-5 border border-slate-200 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold mb-1">Product Name *</label>
+              <input type="text" required value={name} onChange={e => setName(e.target.value)} placeholder="e.g., Basmati Rice 5kg" className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">Cost Price (₹) *</label>
+              <input type="number" required min="1" value={cost} onChange={e => setCost(e.target.value)} placeholder="400" className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">Sell Price (₹) *</label>
+              <input type="number" required min="1" value={sell} onChange={e => setSell(e.target.value)} placeholder="480" className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div className="flex gap-2">
+              <div className="flex-1">
+                <label className="block text-xs font-semibold mb-1">Qty</label>
+                <input type="number" min="0" value={stock} onChange={e => setStock(e.target.value)} placeholder="20" className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              </div>
+              <button type="submit" className="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs h-[38px] self-end">+ Add</button>
+            </div>
+          </form>
+
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+            <table className="w-full text-left text-xs sm:text-sm">
+              <thead className="bg-slate-100 uppercase text-[11px]">
+                <tr><th className="p-3.5">Product</th><th className="p-3.5 text-right">Cost</th><th className="p-3.5 text-right">Sell</th><th className="p-3.5 text-right">Stock</th><th className="p-3.5 text-right">Stock Value</th></tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {inventory.length === 0 ? (
+                  <tr><td colSpan="5" className="p-8 text-center text-slate-400">No products added yet.</td></tr>
+                ) : inventory.map(i => (
+                  <tr key={i.id}>
+                    <td className="p-3.5 font-bold">{i.name}</td>
+                    <td className="p-3.5 text-right font-mono">{formatINR(i.costPrice)}</td>
+                    <td className="p-3.5 text-right font-mono">{formatINR(i.sellPrice)}</td>
+                    <td className={`p-3.5 text-right font-bold ${i.stock <= i.reorderLevel ? 'text-rose-600' : ''}`}>{i.stock}</td>
+                    <td className="p-3.5 text-right font-bold">{formatINR(i.stock * i.costPrice)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    }
+
+    function PartiesView({ parties, accounting, setActiveTab }) {
+      const { partyBalances } = accounting;
+      return (
+        <div className="space-y-5">
+          <div className="bg-white rounded-2xl p-5 border border-slate-200 flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold">Customers (Debtors) & Suppliers (Creditors)</h2>
+              <p className="text-xs text-slate-500">Auto-tracked from your credit sales & purchase entries</p>
+            </div>
+            <button onClick={() => setActiveTab('entry')} className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">+ Record Entry</button>
+          </div>
+
+          {parties.length === 0 ? (
+            <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center text-xs text-slate-500">
+              No customers or suppliers yet. Record a credit sale (Udhar) or purchase to track balances here.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {parties.map(p => {
+                const s = partyBalances[p.name] || { sales: 0, receipts: 0, purchases: 0, payments: 0 };
+                const due = p.type === 'Customer' ? s.sales - s.receipts : s.purchases - s.payments;
+                return (
+                  <div key={p.id} className="bg-white rounded-2xl p-4 border border-slate-200 flex justify-between items-center">
+                    <div>
+                      <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${p.type === 'Customer' ? 'bg-sky-100 text-sky-800' : 'bg-purple-100 text-purple-800'}`}>{p.type}</span>
+                      <p className="font-bold text-slate-900 mt-1.5">{p.name}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[11px] text-slate-500">{p.type === 'Customer' ? 'Pending Udhar' : 'Payable Due'}</p>
+                      <p className="text-lg font-extrabold text-amber-700">{formatINR(Math.max(0, due))}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function WhatIfSimulatorView({ accounting }) {
+      const { pnl, balanceSheet } = accounting;
+      const [salesPct, setSalesPct] = useState(0);
+      const [extraExp, setExtraExp] = useState(0);
+      const [collectPct, setCollectPct] = useState(50);
+
+      const projSales = pnl.sales * (1 + salesPct / 100);
+      const projCogs = pnl.cogs * (1 + salesPct / 100);
+      const projProfit = projSales - projCogs - (pnl.operatingExpenses + Number(extraExp));
+      const cashFromUdhar = balanceSheet.receivables * (collectPct / 100);
+      const projCash = balanceSheet.totalLiquidCash + (projProfit - pnl.netProfit) + cashFromUdhar;
+
+      return (
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 space-y-5">
+          <h2 className="text-lg font-bold">CFO What-If Decision Simulator</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+              <div>
+                <div className="flex justify-between text-xs font-bold mb-1"><span>Sales Change (%)</span><span>{salesPct}%</span></div>
+                <input type="range" min="-40" max="60" value={salesPct} onChange={e => setSalesPct(Number(e.target.value))} className="w-full" />
+              </div>
+              <div>
+                <div className="flex justify-between text-xs font-bold mb-1"><span>New Monthly Expense (₹)</span><span>{formatINR(extraExp)}</span></div>
+                <input type="range" min="0" max="50000" step="2500" value={extraExp} onChange={e => setExtraExp(Number(e.target.value))} className="w-full" />
+              </div>
+              <div>
+                <div className="flex justify-between text-xs font-bold mb-1"><span>Collect Pending Udhar (%)</span><span>{collectPct}%</span></div>
+                <input type="range" min="0" max="100" step="10" value={collectPct} onChange={e => setCollectPct(Number(e.target.value))} className="w-full" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 items-center">
+              <div className="p-4 rounded-2xl border border-slate-200">
+                <p className="text-xs text-slate-500">Projected Net Profit</p>
+                <p className="text-xl font-extrabold text-emerald-600 mt-1">{formatINR(projProfit)}</p>
+              </div>
+              <div className="p-4 rounded-2xl border border-slate-200">
+                <p className="text-xs text-slate-500">Projected Cash + Bank</p>
+                <p className="text-xl font-extrabold text-sky-700 mt-1">{formatINR(projCash)}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function BusinessSetupView({ business, setBusiness, geminiApiKey, setGeminiApiKey, onExportBackup, onSwitchAccount, onDeleteAccount, showNotification }) {
+      const [form, setForm] = useState(business);
+      const [keyInput, setKeyInput] = useState(geminiApiKey);
+      const [confirmDelete, setConfirmDelete] = useState(false);
+
+      const handleSave = (e) => {
+        e.preventDefault();
+        setBusiness(form);
+        setGeminiApiKey(keyInput.trim());
+        showNotification("Settings & API key saved!", "success");
+      };
+
+      return (
+        <div className="max-w-2xl mx-auto space-y-5">
+          <div className="bg-white rounded-2xl p-6 border border-slate-200 space-y-4">
+            <div className="flex flex-wrap justify-between items-center gap-2">
+              <div>
+                <h2 className="text-lg font-bold">Account & AI Settings</h2>
+                <p className="text-xs text-slate-500">Auto-saved continuously until you delete the account</p>
+              </div>
+              <div className="flex gap-2">
+                <button type="button" onClick={onSwitchAccount} className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 text-xs font-bold">
+                  Switch Account
+                </button>
+                <button type="button" onClick={onExportBackup} className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
+                  Download Backup
+                </button>
+              </div>
+            </div>
+
+            <form onSubmit={handleSave} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-bold mb-1">Business Name</label>
+                <input type="text" required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold mb-1">Owner Name</label>
+                  <input type="text" required value={form.ownerName} onChange={e => setForm({ ...form, ownerName: e.target.value })} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold mb-1">GSTIN</label>
+                  <input type="text" value={form.gstin} onChange={e => setForm({ ...form, gstin: e.target.value })} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono uppercase" />
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                <label className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                  <Icon name="key" className="w-3.5 h-3.5 text-emerald-600" /> Gemini API Key (For Photo OCR Scanner & Cloud AI)
+                </label>
+                <input
+                  type="password"
+                  value={keyInput}
+                  onChange={e => setKeyInput(e.target.value)}
+                  placeholder="Paste your AIza... key from Google AI Studio (Optional)"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white font-mono"
+                />
+                <p className="text-[11px] text-slate-500">Stored locally in your browser. Required for live AI photo OCR reading of handwritten Khata pages.</p>
+              </div>
+
+              <button type="submit" className="px-5 py-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs sm:text-sm">
+                Save Settings
+              </button>
+            </form>
+          </div>
+
+          <div className="bg-white rounded-2xl p-5 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="font-bold text-rose-900 text-sm">Delete Whole Business Account</h3>
+              <p className="text-xs text-slate-500">Your account stays saved forever unless you permanently delete it here.</p>
+            </div>
+            {!confirmDelete ? (
+              <button onClick={() => setConfirmDelete(true)} className="px-3.5 py-2 rounded-xl border border-rose-300 text-rose-700 text-xs font-bold shrink-0">
+                Delete Whole Account
+              </button>
+            ) : (
+              <div className="flex items-center gap-2 shrink-0">
+                <button onClick={onDeleteAccount} className="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">
+                  Yes, Delete Forever
+                </button>
+                <button onClick={() => setConfirmDelete(false)} className="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">
+                  Cancel
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
