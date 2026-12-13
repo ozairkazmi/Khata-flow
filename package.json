@@ -1,0 +1,14 @@
+{
+  "name": "khata-flow",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "echo 'Build complete'"
+  },
+  "dependencies": {
+    "@google/genai": "^3.9.0",
+    "express": "^4.19.2"
+  }
+}

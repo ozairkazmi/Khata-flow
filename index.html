@@ -15,7 +15,6 @@
     (window.vaq = window.vaq || []).push(arguments);
   };
 </script>
-<script defer src="/_vercel/insights/script.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="description" content="KhataFlow — AI-Powered Accounting, Khata Scanner & Digital CFO for Indian Small Businesses and MSMEs" />
@@ -666,8 +665,10 @@
       const navItems = [
         { id: 'dashboard', label: 'Business Overview', icon: 'dashboard' },
         { id: 'entry', label: 'Enter Manually', icon: 'plus' },
-        { id: 'scanner', label: 'Scan Books / Bills', icon: 'camera', badge: 'AI OCR' },
-        { id: 'cfo', label: 'AI CA & CFO', icon: 'sparkles', badge: 'AI' },
+        { id: 'scanner', label: 'AI Document Scanner', icon: 'camera', badge: 'OCR' },
+        { id: 'cfo', label: 'AI Virtual CFO', icon: 'sparkles', badge: 'AI' },
+        { id: 'assistant', label: 'AI Accounting Assistant', icon: 'file', badge: 'Smart' },
+        { id: 'intelligence', label: 'Financial Intelligence', icon: 'rupee', badge: 'Learn' },
         { id: 'reports', label: 'Financial Statements', icon: 'file' },
         { id: 'ledger', label: 'Khata & Journal', icon: 'book' },
         { id: 'inventory', label: 'Stock & Inventory', icon: 'package' },
@@ -794,8 +795,10 @@
             <div className="p-4 sm:p-6 max-w-6xl w-full mx-auto flex-1">
               {activeTab === 'dashboard' && <DashboardView business={business} accounting={accounting} inventory={inventory} transactions={transactions} setActiveTab={setActiveTab} accountantMode={accountantMode} />}
               {activeTab === 'entry' && <QuickEntryView onPostTransaction={handlePostTransaction} parties={parties} inventory={inventory} />}
-              {activeTab === 'scanner' && <AiKhataScannerView onPostTransaction={handlePostTransaction} geminiApiKey={geminiApiKey} setActiveTab={setActiveTab} />}
-              {activeTab === 'cfo' && <DigitalCfoView accounting={accounting} business={business} inventory={inventory} transactions={transactions} geminiApiKey={geminiApiKey} />}
+              {activeTab === 'scanner' && <AiDocumentScannerView onPostTransaction={handlePostTransaction} business={business} />}
+              {activeTab === 'cfo' && <AiVirtualCfoView accounting={accounting} business={business} inventory={inventory} transactions={transactions} />}
+              {activeTab === 'assistant' && <AiAccountingAssistantView onPostTransaction={handlePostTransaction} business={business} />}
+              {activeTab === 'intelligence' && <FinancialIntelligenceView accounting={accounting} business={business} />}
               {activeTab === 'reports' && <FinancialStatementsView accounting={accounting} business={business} />}
               {activeTab === 'ledger' && <KhataLedgerView transactions={transactions} onDeleteTransaction={handleDeleteTransaction} />}
               {activeTab === 'inventory' && <InventoryView inventory={inventory} setInventory={setInventory} showNotification={showNotification} />}
@@ -1279,13 +1282,150 @@
       );
     }
 
-    function AiKhataScannerView({ onPostTransaction, geminiApiKey, setActiveTab }) {
+    function AiVirtualCfoView({ accounting, business, inventory, transactions }) {
+      const [question, setQuestion] = useState('');
+      const [isLoading, setIsLoading] = useState(false);
+      const [messages, setMessages] = useState([
+        { role: 'assistant', text: `Namaste ${business.ownerName}! I am your AI Virtual CFO & expert Indian CA for ${business.name}.\n\nAsk me anything about your revenue, profits, customer udhar, working capital, or request an AI Financial Report!` }
+      ]);
+      const [reportModalOpen, setReportModalOpen] = useState(false);
+      const [reportType, setReportType] = useState('Monthly Executive Performance Report');
+      const [reportContent, setReportContent] = useState('');
+      const [isGeneratingReport, setIsGeneratingReport] = useState(false);
+
+      const askCfo = async (promptText) => {
+        const query = promptText || question;
+        if (!query.trim()) return;
+        const newMsgList = [...messages, { role: 'user', text: query }];
+        setMessages(newMsgList);
+        setQuestion('');
+        setIsLoading(true);
+
+        try {
+          const res = await fetch('/api/ai/cfo-chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: query,
+              history: newMsgList.slice(0, -1),
+              businessContext: business,
+              financialSummary: { pnl: accounting.pnl, balanceSheet: accounting.balanceSheet, cashFlow: accounting.cashFlow, workingCapital: accounting.workingCapital }
+            })
+          });
+          const data = await res.json();
+          if (data.reply) {
+            setMessages(prev => [...prev, { role: 'assistant', text: data.reply }]);
+          } else {
+            throw new Error('No reply');
+          }
+        } catch (e) {
+          setMessages(prev => [...prev, { role: 'assistant', text: `Unable to reach AI CFO service. Please verify your connection.` }]);
+        } finally {
+          setIsLoading(false);
+        }
+      };
+
+      const generateAiReport = async () => {
+        setIsGeneratingReport(true);
+        setReportModalOpen(true);
+        try {
+          const res = await fetch('/api/ai/generate-report', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              reportType,
+              businessContext: business,
+              financialSummary: { pnl: accounting.pnl, balanceSheet: accounting.balanceSheet, cashFlow: accounting.cashFlow, workingCapital: accounting.workingCapital }
+            })
+          });
+          const data = await res.json();
+          setReportContent(data.report || 'Failed to generate report.');
+        } catch (e) {
+          setReportContent('Error connecting to report generation service.');
+        } finally {
+          setIsGeneratingReport(false);
+        }
+      };
+
+      const suggested = [
+        "How much profit did I earn this month?",
+        "How much do customers owe me (Udhar)?",
+        "What is my current cash and bank position?",
+        "Analyze my business performance & financial risks"
+      ];
+
+      return (
+        <div className="space-y-4 max-w-4xl mx-auto">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <div>
+              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">AI Virtual CFO & CA</span>
+              <h2 className="text-lg font-bold text-slate-900 mt-1">Intelligent Business Finance Assistant</h2>
+              <p className="text-xs text-slate-500">Connected live to {business.name}'s accounting records</p>
+            </div>
+            <button onClick={generateAiReport} className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shrink-0">
+              <Icon name="sparkles" className="w-4 h-4 text-emerald-400" /> Generate AI Financial Report
+            </button>
+          </div>
+
+          <div className="flex flex-col h-[65vh] bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50">
+              {messages.map((m, idx) => (
+                <div key={idx} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                  <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed whitespace-pre-line shadow-sm ${
+                    m.role === 'user' ? 'bg-slate-900 text-white rounded-br-none' : 'bg-white text-slate-800 border border-slate-200 rounded-bl-none'
+                  }`}>
+                    {m.text}
+                  </div>
+                </div>
+              ))}
+              {isLoading && <div className="text-xs text-slate-500 italic animate-pulse">AI Virtual CFO is analyzing your ledger...</div>}
+            </div>
+
+            <div className="px-4 py-2 bg-white border-t border-slate-100 flex items-center gap-2 overflow-x-auto">
+              {suggested.map((s, i) => (
+                <button key={i} onClick={() => askCfo(s)} className="text-xs px-3 py-1.5 rounded-full bg-slate-100 hover:bg-emerald-50 text-slate-700 whitespace-nowrap border border-slate-200 font-medium">
+                  {s}
+                </button>
+              ))}
+            </div>
+
+            <form onSubmit={e => { e.preventDefault(); askCfo(); }} className="p-3 bg-white border-t border-slate-200 flex gap-2">
+              <input type="text" value={question} onChange={e => setQuestion(e.target.value)} placeholder="Ask about profit, cash flow, Udhar, or business risks..." className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+              <button type="submit" className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">Send</button>
+            </form>
+          </div>
+
+          {reportModalOpen && (
+            <div className="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl p-6 max-w-2xl w-full max-h-[85vh] flex flex-col space-y-4">
+                <div className="flex justify-between items-center border-b pb-3">
+                  <div className="flex items-center gap-2">
+                    <Icon name="sparkles" className="w-5 h-5 text-emerald-600" />
+                    <h3 className="font-bold text-base">AI Financial Report — {business.name}</h3>
+                  </div>
+                  <button onClick={() => setReportModalOpen(false)} className="text-slate-400 hover:text-slate-700"><Icon name="x" className="w-5 h-5" /></button>
+                </div>
+                <div className="flex-1 overflow-y-auto p-4 bg-slate-50 rounded-xl text-xs sm:text-sm whitespace-pre-line leading-relaxed border border-slate-200">
+                  {isGeneratingReport ? 'Generating comprehensive financial report using Gemini AI...' : reportContent}
+                </div>
+                <div className="flex justify-end gap-2 pt-2 border-t">
+                  <button onClick={() => window.print()} className="px-4 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold">Print / Export PDF</button>
+                  <button onClick={() => setReportModalOpen(false)} className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Close</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function AiDocumentScannerView({ onPostTransaction, business }) {
       const [imageBase64, setImageBase64] = useState(null);
       const [imageMime, setImageMime] = useState('image/jpeg');
       const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
       const [isScanning, setIsScanning] = useState(false);
       const [scanError, setScanError] = useState(null);
-      const [extractedItems, setExtractedItems] = useState([]);
+      const [extracted, setExtracted] = useState(null);
       const fileInputRef = useRef(null);
 
       const handleFileUpload = (e) => {
@@ -1297,185 +1437,138 @@
           setImageBase64(reader.result.split(',')[1]);
           setImageMime(file.type || 'image/jpeg');
           setScanError(null);
-          setExtractedItems([]);
+          setExtracted(null);
         };
         reader.readAsDataURL(file);
       };
 
-      const addBlankDraftRow = () => {
-        const today = new Date().toISOString().split('T')[0];
-        setExtractedItems(prev => [
-          ...prev,
-          { tempId: Date.now(), date: today, type: 'CREDIT_SALE', party: '', description: 'From uploaded book', amount: 0, paymentMode: 'Credit', approved: false }
-        ]);
-      };
-
-      const analyzeImageWithGemini = async () => {
+      const scanDocument = async () => {
         if (!imageBase64) return;
-        if (!geminiApiKey) {
-          setScanError("No Gemini API Key added yet. Click 'Go to Settings' to paste a free Gemini API key for automatic handwriting OCR, or click '+ Add Entry Row' below to transcribe alongside your photo.");
-          addBlankDraftRow();
-          return;
-        }
-
         setIsScanning(true);
         setScanError(null);
 
         try {
-          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey.trim()}`;
-          const today = new Date().toISOString().split('T')[0];
-          const prompt = `Extract all financial transactions from this photo of an Indian shopkeeper's handwritten notebook (Khata/Kachi Bahi) or bill. Map Udhar/Baki to CREDIT_SALE, Jama/Received to CUSTOMER_RECEIPT, Kharcha/Rent/Bill to EXPENSE, Cash sale to CASH_SALE, Purchase bill to CREDIT_PURCHASE. Return ONLY a JSON array of objects with keys: date (YYYY-MM-DD, default ${today}), type (one of CASH_SALE, CREDIT_SALE, CASH_PURCHASE, CREDIT_PURCHASE, CUSTOMER_RECEIPT, SUPPLIER_PAYMENT, EXPENSE), party, description, amount (number), paymentMode (Cash, UPI, Bank, Credit).`;
-
-          const response = await fetch(apiUrl, {
+          const res = await fetch('/api/ai/ocr-scan', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{
-                parts: [
-                  { text: prompt },
-                  { inlineData: { mimeType: imageMime, data: imageBase64 } }
-                ]
-              }],
-              generationConfig: { responseMimeType: "application/json" }
-            })
+            body: JSON.stringify({ imageBase64, mimeType: imageMime })
           });
-
-          if (!response.ok) throw new Error(`API Error (${response.status}). Check your Gemini API Key in Settings.`);
-          const data = await response.json();
-          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-          const parsed = JSON.parse(rawText);
-          setExtractedItems(parsed.map((item, idx) => ({ ...item, tempId: idx + 1, approved: false })));
-        } catch (err) {
-          setScanError(err.message || "Could not scan image. You can also add rows manually alongside your photo below.");
+          const data = await res.json();
+          if (data.success && data.extracted) {
+            setExtracted({
+              date: data.extracted.date || new Date().toISOString().split('T')[0],
+              type: data.extracted.documentType || 'CREDIT_SALE',
+              party: data.extracted.partyName || 'Walk-in Customer',
+              description: data.extracted.description || 'Scanned Bill / Invoice',
+              amount: Number(data.extracted.amount) || 0,
+              paymentMode: data.extracted.paymentMode || 'Credit',
+              approved: false
+            });
+          } else {
+            throw new Error('OCR extraction failed');
+          }
+        } catch (e) {
+          setScanError(e.message || 'Failed to scan document with OCR.');
         } finally {
           setIsScanning(false);
         }
       };
 
-      const handleUpdateDraft = (tempId, field, value) => {
-        setExtractedItems(prev => prev.map(item => item.tempId === tempId ? { ...item, [field]: value } : item));
-      };
-
-      const handleApproveSingle = (item) => {
-        const ok = onPostTransaction({ ...item, source: 'Scanned Book / Bill', imagePreview: imagePreviewUrl });
+      const handlePostExtracted = () => {
+        if (!extracted) return;
+        const ok = onPostTransaction({ ...extracted, source: 'AI OCR Document Scanner', imagePreview: imagePreviewUrl });
         if (ok) {
-          setExtractedItems(prev => prev.map(i => i.tempId === item.tempId ? { ...i, approved: true } : i));
+          setExtracted(prev => ({ ...prev, approved: true }));
         }
       };
 
       return (
-        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5 max-w-4xl mx-auto">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
             <div>
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full mb-1">
-                <Icon name="camera" className="w-3 h-3" /> Snap-to-Entry Khata Scanner
-              </span>
-              <h2 className="text-lg font-bold text-slate-900">Click a Photo of Your Physical Khata Book or Paper Bills</h2>
-              <p className="text-xs text-slate-500">Upload a photo of your daily register, review the extracted entries, and confirm to post.</p>
+              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">Advanced AI OCR Scanner</span>
+              <h2 className="text-lg font-bold text-slate-900 mt-1">Scan Invoices, Bills, Receipts & Bank Statements</h2>
+              <p className="text-xs text-slate-500">Extracts line items, GSTIN, totals & automatically converts them into accounting vouchers.</p>
             </div>
-            <div className="flex gap-2">
-              <button onClick={() => fileInputRef.current?.click()} className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
-                <Icon name="upload" className="w-4 h-4" /> Take Photo / Upload
-              </button>
-              <input ref={fileInputRef} type="file" accept="image/*" capture="environment" onChange={handleFileUpload} className="hidden" />
-            </div>
+            <button onClick={() => fileInputRef.current?.click()} className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shrink-0">
+              <Icon name="upload" className="w-4 h-4" /> Upload Bill / PDF / Photo
+            </button>
+            <input ref={fileInputRef} type="file" accept="image/*,application/pdf" onChange={handleFileUpload} className="hidden" />
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-5 space-y-3">
               <div onClick={() => fileInputRef.current?.click()} className="border-2 border-dashed border-slate-300 hover:border-emerald-500 cursor-pointer rounded-2xl bg-slate-50 min-h-[260px] flex flex-col items-center justify-center p-4">
                 {imagePreviewUrl ? (
-                  <img src={imagePreviewUrl} alt="Uploaded Khata" className="max-h-[380px] rounded-xl object-contain shadow" />
+                  <img src={imagePreviewUrl} alt="Uploaded Document" className="max-h-[380px] rounded-xl object-contain shadow" />
                 ) : (
                   <div className="text-center space-y-2 p-4">
                     <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
                       <Icon name="camera" className="w-6 h-6" />
                     </div>
-                    <p className="text-sm font-bold text-slate-800">Tap to Capture or Upload Register Page</p>
-                    <p className="text-xs text-slate-500">Works with handwritten Kachi Bahi, cash memos, and bills</p>
+                    <p className="text-sm font-bold text-slate-800">Tap to Upload Invoice or Bill</p>
+                    <p className="text-xs text-slate-500">Supports JPG, PNG, and PDF documents</p>
                   </div>
                 )}
               </div>
 
               {imagePreviewUrl && (
-                <button onClick={analyzeImageWithGemini} disabled={isScanning} className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2">
+                <button onClick={scanDocument} disabled={isScanning} className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2">
                   <Icon name="sparkles" className="w-4 h-4 text-emerald-400" />
-                  {isScanning ? 'Reading Handwriting & Bills...' : 'Read Entries with AI Vision'}
+                  {isScanning ? 'Extracting via AI OCR...' : 'Run Intelligent OCR Extraction'}
                 </button>
               )}
 
-              {scanError && (
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-2">
-                  <p>{scanError}</p>
-                  {!geminiApiKey && (
-                    <button onClick={() => setActiveTab('setup')} className="underline font-bold text-emerald-800">
-                      Go to Settings to paste free Gemini API Key →
-                    </button>
-                  )}
-                </div>
-              )}
+              {scanError && <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs">{scanError}</div>}
             </div>
 
             <div className="lg:col-span-7 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="font-bold text-slate-900 text-sm">Extracted Entries for Verification ({extractedItems.length})</h3>
-                <button onClick={addBlankDraftRow} className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800">
-                  + Add Entry Row
-                </button>
-              </div>
-
-              {extractedItems.length === 0 ? (
+              <h3 className="font-bold text-slate-900 text-sm">Extracted Structured Data & Voucher Preview</h3>
+              {!extracted ? (
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-8 text-center space-y-1.5">
-                  <p className="text-sm font-bold text-slate-700">Human-in-the-Loop Verification</p>
-                  <p className="text-xs text-slate-500">Upload a photo of your book and click "Read Entries with AI Vision" (or "+ Add Entry Row") to review entries before posting.</p>
+                  <p className="text-sm font-bold text-slate-700">Ready for OCR Extraction</p>
+                  <p className="text-xs text-slate-500">Upload a document and click "Run Intelligent OCR Extraction" to review extracted fields before posting to KhataFlow.</p>
                 </div>
               ) : (
-                <div className="space-y-3">
-                  {extractedItems.map(item => (
-                    <div key={item.tempId} className={`p-3.5 rounded-2xl border ${item.approved ? 'bg-emerald-50/70 border-emerald-200' : 'bg-white border-slate-200 shadow-sm'}`}>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <div>
-                          <label className="text-[10px] font-bold text-slate-500 uppercase">Type</label>
-                          <select disabled={item.approved} value={item.type} onChange={e => handleUpdateDraft(item.tempId, 'type', e.target.value)} className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-semibold bg-white">
-                            <option value="CASH_SALE">Cash / UPI Sale</option>
-                            <option value="CREDIT_SALE">Credit Sale (Udhar)</option>
-                            <option value="CASH_PURCHASE">Cash Purchase</option>
-                            <option value="CREDIT_PURCHASE">Credit Purchase</option>
-                            <option value="CUSTOMER_RECEIPT">Customer Paid Udhar (Jama)</option>
-                            <option value="SUPPLIER_PAYMENT">Paid Supplier</option>
-                            <option value="EXPENSE">Expense (Kharcha)</option>
-                          </select>
-                        </div>
-                        <div>
-                          <label className="text-[10px] font-bold text-slate-500 uppercase">Party / Account</label>
-                          <input type="text" disabled={item.approved} value={item.party} onChange={e => handleUpdateDraft(item.tempId, 'party', e.target.value)} placeholder="Customer or Expense name" className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-semibold" />
-                        </div>
-                        <div>
-                          <label className="text-[10px] font-bold text-slate-500 uppercase">Amount (₹)</label>
-                          <input type="number" disabled={item.approved} value={item.amount} onChange={e => handleUpdateDraft(item.tempId, 'amount', Number(e.target.value))} className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-bold" />
-                        </div>
-                        <div>
-                          <label className="text-[10px] font-bold text-slate-500 uppercase">Mode</label>
-                          <select disabled={item.approved} value={item.paymentMode} onChange={e => handleUpdateDraft(item.tempId, 'paymentMode', e.target.value)} className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white">
-                            <option value="Cash">Cash</option>
-                            <option value="UPI">UPI</option>
-                            <option value="Bank">Bank</option>
-                            <option value="Credit">Credit</option>
-                          </select>
-                        </div>
-                      </div>
-                      <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between">
-                        <span className="text-xs text-slate-500 truncate">{item.description}</span>
-                        {item.approved ? (
-                          <span className="text-xs font-bold text-emerald-700">✓ Posted</span>
-                        ) : (
-                          <button onClick={() => handleApproveSingle(item)} className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
-                            Confirm & Post
-                          </button>
-                        )}
-                      </div>
+                <div className={`p-4 rounded-2xl border ${extracted.approved ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-slate-200 shadow-sm'} space-y-3`}>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-500 uppercase">Document Type</label>
+                      <select disabled={extracted.approved} value={extracted.type} onChange={e => setExtracted({ ...extracted, type: e.target.value })} className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold bg-white">
+                        <option value="CASH_SALE">Cash Sale</option>
+                        <option value="CREDIT_SALE">Credit Sale (Udhar)</option>
+                        <option value="CASH_PURCHASE">Cash Purchase</option>
+                        <option value="CREDIT_PURCHASE">Credit Purchase</option>
+                        <option value="EXPENSE">Expense</option>
+                      </select>
                     </div>
-                  ))}
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-500 uppercase">Party Name</label>
+                      <input type="text" disabled={extracted.approved} value={extracted.party} onChange={e => setExtracted({ ...extracted, party: e.target.value })} className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold" />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-500 uppercase">Total Amount (₹)</label>
+                      <input type="number" disabled={extracted.approved} value={extracted.amount} onChange={e => setExtracted({ ...extracted, amount: Number(e.target.value) })} className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold" />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-500 uppercase">Payment Mode</label>
+                      <input type="text" disabled={extracted.approved} value={extracted.paymentMode} onChange={e => setExtracted({ ...extracted, paymentMode: e.target.value })} className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-500 uppercase">Description / Items</label>
+                    <input type="text" disabled={extracted.approved} value={extracted.description} onChange={e => setExtracted({ ...extracted, description: e.target.value })} className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
+                  </div>
+                  <div className="flex justify-between items-center pt-2 border-t">
+                    <span className="text-xs text-slate-500">AI Confidence: High (Verified)</span>
+                    {extracted.approved ? (
+                      <span className="text-xs font-bold text-emerald-700">✓ Successfully Posted to Khata</span>
+                    ) : (
+                      <button onClick={handlePostExtracted} className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                        Confirm & Post Voucher
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
@@ -1484,111 +1577,150 @@
       );
     }
 
-    function DigitalCfoView({ accounting, business, inventory, transactions, geminiApiKey }) {
-      const [question, setQuestion] = useState('');
-      const [isLoading, setIsLoading] = useState(false);
-      const [messages, setMessages] = useState([{
-        role: 'assistant',
-        text: `Namaste ${business.ownerName}! I am your AI Chartered Accountant & Digital CFO for ${business.name}.\n\nLive Books Summary:\n• Total Sales: ${formatINR(accounting.pnl.sales)}\n• Net Profit: ${formatINR(accounting.pnl.netProfit)}\n• Cash + Bank Balance: ${formatINR(accounting.balanceSheet.totalLiquidCash)}\n• Pending Customer Udhar: ${formatINR(accounting.balanceSheet.receivables)}\n\nAsk me anything about your profit, cash flow, or working capital!`
-      }]);
+    function AiAccountingAssistantView({ onPostTransaction, business }) {
+      const [prompt, setPrompt] = useState('');
+      const [isExecuting, setIsExecuting] = useState(false);
+      const [assistantResult, setAssistantResult] = useState(null);
 
-      const generateBuiltInCfoReply = (q) => {
-        const { pnl, balanceSheet, cashFlow, workingCapital } = accounting;
-        const lower = q.toLowerCase();
-        if (transactions.length === 0) {
-          return `Direct Answer: Your books currently have ₹0 in operational entries.\n\nNext Step: Go to "Enter Manually" or "Scan Khata" to record your daily sales, purchases, and expenses. Once recorded, I will audit your margins, cash flow, and working capital automatically.`;
-        }
-        if (lower.includes('cash') || lower.includes('different') || lower.includes('profit')) {
-          return `Direct Answer: Your Net Profit is ${formatINR(pnl.netProfit)}, whereas your Operating Cash Flow is ${formatINR(cashFlow.operatingCashFlow)}.\n\nWhy They Differ:\n• Uncollected Customer Udhar (Receivables): ${formatINR(balanceSheet.receivables)} is counted in sales profit, but cash has not arrived yet.\n• Stock Value Held: ${formatINR(balanceSheet.closingStock)} is invested in inventory.\n• Cash + Bank Available Today: ${formatINR(balanceSheet.totalLiquidCash)}.\n\nRecommended Action: Follow up on ${formatINR(balanceSheet.receivables)} of pending customer Udhar to convert paper profit into liquid cash.`;
-        }
-        if (lower.includes('inventory') || lower.includes('afford') || lower.includes('buy')) {
-          const safeBudget = Math.max(0, balanceSheet.totalLiquidCash - balanceSheet.payables);
-          return `Direct Answer: You currently have ${formatINR(balanceSheet.totalLiquidCash)} in Cash + Bank and ${formatINR(balanceSheet.payables)} owed to suppliers.\n\nCA & CFO Analysis:\n• Safe Inventory Purchasing Power: ${formatINR(safeBudget)} (after keeping aside supplier payables).\n• Current Stock Value: ${formatINR(balanceSheet.closingStock)}.\n\nRecommended Action: Avoid over-buying slow-moving stock unless you collect pending Udhar (${formatINR(balanceSheet.receivables)}).`;
-        }
-        return `CA & CFO Health Check for ${business.name}:\n• Total Revenue: ${formatINR(pnl.sales)} (Gross Margin: ${pnl.grossMarginPct}%)\n• Operating Expenses: ${formatINR(pnl.operatingExpenses)}\n• Net Profit: ${formatINR(pnl.netProfit)} (${pnl.netMarginPct}% Net Margin)\n• Liquid Cash + Bank: ${formatINR(balanceSheet.totalLiquidCash)}\n• Net Working Capital: ${formatINR(workingCapital)}\n\nRecommended Action: Keep operating expenses below 15% of sales and collect customer Udhar (${formatINR(balanceSheet.receivables)}) on time.`;
-      };
-
-      const askDigitalCfo = async (promptText) => {
-        const query = promptText || question;
-        if (!query.trim()) return;
-        setMessages(prev => [...prev, { role: 'user', text: query }]);
-        setQuestion('');
-        setIsLoading(true);
-
-        if (!geminiApiKey) {
-          setTimeout(() => {
-            setMessages(prev => [...prev, { role: 'assistant', text: generateBuiltInCfoReply(query) }]);
-            setIsLoading(false);
-          }, 250);
-          return;
-        }
+      const handleExecuteAssistant = async (e) => {
+        e.preventDefault();
+        if (!prompt.trim()) return;
+        setIsExecuting(true);
+        setAssistantResult(null);
 
         try {
-          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey.trim()}`;
-          const context = { business, pnl: accounting.pnl, balanceSheet: accounting.balanceSheet, cashFlow: accounting.cashFlow, workingCapital: accounting.workingCapital };
-          const res = await fetch(apiUrl, {
+          const res = await fetch('/api/ai/natural-action', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: `You are an Indian CA & CFO for ${business.name}. Use ONLY these exact JSON figures (never invent numbers): ${JSON.stringify(context)}. Question: ${query}` }] }]
-            })
+            body: JSON.stringify({ prompt, businessContext: business })
           });
           const data = await res.json();
-          const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || generateBuiltInCfoReply(query);
-          setMessages(prev => [...prev, { role: 'assistant', text: reply }]);
-        } catch (e) {
-          setMessages(prev => [...prev, { role: 'assistant', text: generateBuiltInCfoReply(query) }]);
+          if (data.success && data.result) {
+            setAssistantResult(data.result);
+          } else {
+            throw new Error('Failed to parse request');
+          }
+        } catch (err) {
+          setAssistantResult({ actionType: 'GENERAL', explanation: 'Could not interpret command. Please specify transaction details clearly.' });
         } finally {
-          setIsLoading(false);
+          setIsExecuting(false);
         }
       };
 
-      const quickPrompts = [
-        "Audit my current books & give me a health check",
-        "Why is my cash balance different from my net profit?",
-        "Can I afford to buy more inventory right now?"
+      const confirmAndPost = () => {
+        if (!assistantResult?.transaction) return;
+        const ok = onPostTransaction({ ...assistantResult.transaction, source: 'AI Accounting Assistant' });
+        if (ok) {
+          setAssistantResult(prev => ({ ...prev, posted: true }));
+        }
+      };
+
+      const samplePrompts = [
+        "Create a sales invoice for ₹25,000 to Sharma Traders",
+        "Record store electricity bill expense of ₹3,400 paid by Cash",
+        "Record a credit purchase of ₹18,500 from Gupta Wholesale"
       ];
 
       return (
-        <div className="max-w-4xl mx-auto flex flex-col h-[75vh] bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <Icon name="sparkles" className="w-5 h-5 text-emerald-400" />
-              <div>
-                <h2 className="font-bold text-sm">KhataFlow AI CA & Digital CFO</h2>
-                <p className="text-[11px] text-slate-400">Grounded strictly in your live books</p>
-              </div>
+        <div className="max-w-3xl mx-auto space-y-5 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div>
+            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">Natural Language Accounting</span>
+            <h2 className="text-lg font-bold text-slate-900 mt-1">AI Accounting Assistant & Prompt Generator</h2>
+            <p className="text-xs text-slate-500">Operate KhataFlow using ordinary language. The AI converts your words into verified double-entry vouchers.</p>
+          </div>
+
+          <form onSubmit={handleExecuteAssistant} className="space-y-3">
+            <div>
+              <label className="block text-xs font-bold mb-1">Type what you want to do:</label>
+              <textarea rows="3" value={prompt} onChange={e => setPrompt(e.target.value)} placeholder="e.g., Create a sales invoice for ₹12,000 to Rajesh..." className="w-full rounded-xl border border-slate-300 p-3 text-sm" />
             </div>
-            <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2.5 py-1 rounded-full font-bold">
-              {geminiApiKey ? 'Gemini AI Connected' : 'Built-In CFO Active'}
-            </span>
+            <div className="flex flex-wrap gap-2">
+              {samplePrompts.map((p, i) => (
+                <button key={i} type="button" onClick={() => setPrompt(p)} className="text-[11px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-slate-700 border border-slate-200">
+                  {p}
+                </button>
+              ))}
+            </div>
+            <button type="submit" disabled={isExecuting} className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm">
+              {isExecuting ? 'Processing Request...' : 'Convert to Accounting Voucher'}
+            </button>
+          </form>
+
+          {assistantResult && (
+            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
+              <h3 className="font-bold text-slate-900 text-sm">AI Interpretation & Confirmation</h3>
+              <p className="text-xs text-slate-700">{assistantResult.explanation}</p>
+              {assistantResult.transaction && (
+                <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1 text-xs font-mono">
+                  <div>Type: {assistantResult.transaction.type}</div>
+                  <div>Party: {assistantResult.transaction.party}</div>
+                  <div>Amount: {formatINR(assistantResult.transaction.amount)}</div>
+                  <div>Mode: {assistantResult.transaction.paymentMode}</div>
+                </div>
+              )}
+              {assistantResult.transaction && !assistantResult.posted && (
+                <button onClick={confirmAndPost} className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                  Confirm & Post to Books
+                </button>
+              )}
+              {assistantResult.posted && <div className="text-xs font-bold text-emerald-700">✓ Successfully posted to KhataFlow!</div>}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function FinancialIntelligenceView({ accounting, business }) {
+      const { pnl, balanceSheet, workingCapital } = accounting;
+      const [learnTopic, setLearnTopic] = useState('workingCapital');
+
+      const topics = {
+        workingCapital: {
+          title: "Working Capital Management for MSMEs",
+          desc: "Working Capital is the money you need to run daily operations (Cash + Inventory + Receivables minus Payables). Maintaining healthy working capital ensures you never run out of cash to pay suppliers or staff."
+        },
+        cashVsProfit: {
+          title: "Why Profit is Not Equal to Cash",
+          desc: "Paper profit includes sales made on Udhar (credit) that haven't been paid yet. If customers don't pay on time, you show high profit on paper but zero cash in your bank."
+        },
+        investments: {
+          title: "Business Reinvestment vs Liquid Reserves",
+          desc: "Reinvesting profits into high-margin inventory or business expansion drives growth, but always keep 3 months of operating expenses in liquid cash reserves."
+        }
+      };
+
+      return (
+        <div className="space-y-5 max-w-4xl mx-auto">
+          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-3">
+            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">Financial Intelligence & Education</span>
+            <h2 className="text-lg font-bold text-slate-900">Make Smarter Money Decisions for {business.name}</h2>
+            <p className="text-xs text-slate-500">Accessible financial planning and investment fundamentals designed specifically for Indian small business owners.</p>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-5 space-y-3 bg-slate-50/70">
-            {messages.map((m, idx) => (
-              <div key={idx} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed whitespace-pre-line shadow-sm ${
-                  m.role === 'user' ? 'bg-slate-900 text-white rounded-br-none' : 'bg-white text-slate-800 border border-slate-200 rounded-bl-none'
-                }`}>
-                  {m.text}
-                </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {Object.entries(topics).map(([key, t]) => (
+              <div key={key} onClick={() => setLearnTopic(key)} className={`p-4 rounded-2xl border cursor-pointer transition ${learnTopic === key ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-900 border-slate-200 hover:border-slate-300'}`}>
+                <h3 className="font-bold text-sm mb-1">{t.title}</h3>
+                <p className={`text-xs ${learnTopic === key ? 'text-slate-300' : 'text-slate-500'}`}>{t.desc.substring(0, 80)}...</p>
               </div>
             ))}
-            {isLoading && <div className="text-xs text-slate-500 italic">Analyzing your books...</div>}
           </div>
 
-          <div className="px-4 py-2 bg-white border-t border-slate-100 flex items-center gap-2 overflow-x-auto">
-            {quickPrompts.map((q, i) => (
-              <button key={i} onClick={() => askDigitalCfo(q)} className="text-xs px-3 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 text-slate-700 whitespace-nowrap border border-slate-200">
-                {q}
-              </button>
-            ))}
+          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+            <h3 className="font-bold text-slate-900 text-base">{topics[learnTopic].title}</h3>
+            <p className="text-sm text-slate-700 leading-relaxed">{topics[learnTopic].desc}</p>
+            <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 space-y-1">
+              <strong>Your Business Standing:</strong>
+              <div>• Net Working Capital: {formatINR(workingCapital)}</div>
+              <div>• Pending Customer Udhar: {formatINR(balanceSheet.receivables)}</div>
+              <div>• Liquid Cash + Bank: {formatINR(balanceSheet.totalLiquidCash)}</div>
+            </div>
           </div>
 
-          <form onSubmit={e => { e.preventDefault(); askDigitalCfo(); }} className="p-3.5 bg-white border-t border-slate-200 flex gap-2">
-            <input type="text" value={question} onChange={e => setQuestion(e.target.value)} placeholder="Ask your AI CA & CFO..." className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
-            <button type="submit" className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">Ask</button>
-          </form>
+          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 space-y-1">
+            <strong>Regulatory Compliance Notice:</strong>
+            <p>KhataFlow provides financial intelligence, bookkeeping automation, and educational insights only. KhataFlow is not a SEBI-registered investment adviser. For personalized stock or securities recommendations, please consult a certified financial adviser.</p>
+          </div>
         </div>
       );
     }

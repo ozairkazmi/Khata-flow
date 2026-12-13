@@ -1,0 +1,7 @@
+{
+  "name": "KhataFlow",
+  "description": "KhataFlow — AI-Powered Accounting, Khata Scanner & Digital CFO for Indian Small Businesses and MSMEs",
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
